@@ -313,6 +313,7 @@ function readRoute(){
   $('guide').hidden=dk4;$('catalog-updated').hidden=dk4;
   $('arcturus-game').setAttribute('aria-current',dk4?'false':'page');$('dk4-game').setAttribute('aria-current',dk4?'page':'false');
   activeGame=game.game;
+  document.body.dataset.activeGame=activeGame;
   if(dk4){
     const arcturusLink=$('arcturus-game'),browse=history.state?.arcturusReturn;
     if(browse?.hash?.startsWith('#')){
