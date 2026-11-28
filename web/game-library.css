@@ -1,0 +1,22 @@
+.game-tabs{display:flex;flex-direction:row;align-items:center;gap:24px;overflow-x:auto;padding:8px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.game-tabs a{position:relative;display:flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:8px 0;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.game-tabs small{font-size:12px;font-weight:400}.game-tabs [aria-current=page]{color:var(--gold)}
+.game-tabs [aria-current=page]::after{content:"";position:absolute;inset:auto 0 0;border-block-end:2px solid currentColor}
+#game-library{min-width:0}#game-library h1,#game-library h2{text-wrap:balance}#game-library p{text-wrap:pretty}
+#game-library h2{font-size:20px;line-height:28px;margin:0 0 16px}#game-library h3{font-size:16px;line-height:24px}
+.guide-attribution,.guide-fallback{font-size:14px;line-height:20px;color:var(--muted);margin-bottom:24px}.guide-attribution a{color:var(--gold)}
+.guide-group{margin:32px 0}.guide-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));gap:16px}.guide-grid li{min-width:0}
+.guide-card{display:flex;flex-direction:column;height:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.guide-card:hover{border-color:var(--gold)}.guide-card:active,.game-action:active{transform:translateY(1px)}
+.guide-card img{display:block;width:100%;height:192px;object-fit:contain;background:var(--bg);padding:12px}.guide-card>span{display:flex;flex-direction:column;gap:8px;padding:16px}.guide-card small,.guide-card>span>span{font-size:12px;line-height:16px;color:var(--muted)}.guide-card strong{font-size:16px;line-height:24px}
+.guide-reader,.game-unavailable,.game-resources{padding:24px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}.guide-reader-head{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:16px}.guide-reader-head a,.guide-actions a,.resource-links a,.game-action{color:var(--gold);display:inline-flex;align-items:center;min-height:44px}
+.guide-reader label{display:block;margin:8px 0}.guide-reader select{min-height:44px;max-width:100%;font-size:14px;line-height:20px}.guide-actions{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0}.guide-fallback{margin:0 0 16px}
+#dk4-pdf{min-width:0}.pdf-page{min-width:0;min-height:160px;background:#fff}.pdf-page canvas{display:block;max-width:100%;width:100%;height:auto}
+.pdf-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0}.pdf-pagination button{min-height:44px;font-size:14px;line-height:20px}.pdf-pagination label{display:flex;align-items:center;gap:8px;margin:0}.pdf-pagination [role=status]{font-size:12px;color:var(--muted)}
+.pdf-readable{margin-top:16px}.pdf-readable summary{cursor:pointer;min-height:44px;padding:12px 0;color:var(--gold)}.pdf-readable div{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:24px;padding:16px;background:var(--bg);border-radius:4px}
+#dk4-document-status{font-size:12px;line-height:16px;color:var(--muted);margin:12px 0;overflow-wrap:anywhere}.game-loading{padding:24px}.game-loading p{margin-top:16px}
+.game-unavailable button{margin:16px 24px 0 0;min-height:44px}.game-unavailable a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold)}
+.game-resources>p{color:var(--muted);max-width:70ch}.game-resources dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;margin:24px 0}.game-resources dt{color:var(--muted)}.game-resources dd{margin:0;overflow-wrap:anywhere}
+.resource-links{list-style:none;margin:24px 0;padding:0;display:grid;gap:16px}.resource-links li{border:1px solid var(--line);border-radius:8px;padding:16px}.resource-links p{font-size:14px;line-height:20px;margin-top:8px;color:var(--muted)}.resource-path{overflow-wrap:anywhere}
+.game-tabs a:focus-visible,#game-library :is(a,button,select):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:800px){.game-tabs{padding:8px 16px;gap:24px}.game-tabs small{display:none}.guide-reader,.game-unavailable,.game-resources{padding:16px}.guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.guide-card img{height:160px}.game-resources dl{grid-template-columns:minmax(0,1fr);gap:8px}.game-resources dd{margin-bottom:16px}}

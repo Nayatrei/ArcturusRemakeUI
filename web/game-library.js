@@ -1,0 +1,79 @@
+import { readJson, readBlob, sourceUrl } from './data-source.js';
+
+const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fileUrl=file=>/^[a-f0-9]{24}$/.test(file?.id||'')?sourceUrl('/files/'+file.id):'';
+const routeUrl=(values={})=>'#'+new URLSearchParams({game:'dk4',...values});
+export function gameRoute(hash){
+  const params=new URLSearchParams(hash.replace(/^#/,''));
+  return {game:params.get('game')==='dk4'?'dk4':'arcturus',section:params.get('section')==='resources'?'resources':'guides',guide:params.get('guide')||''};
+}
+
+export function createGameLibrary(root){
+  let data,pending,revision=0,controller,pdfReader,route;
+  function stop(){
+    revision++;controller?.abort();controller=null;
+    pdfReader?.destroy();pdfReader=null;
+  }
+  function load(){
+    return data?Promise.resolve(data):(pending??=readJson('/api/game/dk4'));
+  }
+  function header(){
+    return '<div class="heading"><div><p class="eyebrow">REMAKE / UNCHARTED WATERS IV</p><h1>대항해시대4</h1><p>캐릭터별 공략을 읽고, 리메이크 제작 자료를 함께 살펴보세요.</p></div></div>';
+  }
+  function guideCard(guide,character){
+    const portrait=fileUrl(character?.portrait);
+    return `<li><a class="guide-card" href="${escape(routeUrl({guide:guide.id}))}">${portrait?`<img src="${escape(portrait)}" alt="" loading="lazy" decoding="async">`:''}<span><small>${escape(guide.group)}</small><strong>${escape(guide.title)}</strong><span>공략 읽기 <span aria-hidden="true">↗</span></span></span></a></li>`;
+  }
+  function guideList(){
+    return '<div id="dk4-guide-list">'+['캐릭터별 공략','공통 공략'].map(group=>`<section class="guide-group"><h2>${group}</h2><ul class="guide-grid" role="list">${data.guides.filter(x=>x.group===group).map(guide=>guideCard(guide,data.characters.find(x=>x.id===guide.id))).join('')}</ul></section>`).join('')+'</div>';
+  }
+  function resources(){
+    return `<section class="game-resources"><h2>리메이크 제작 자료</h2><p>연결된 프로젝트의 추출 색인과 사용 안내입니다. 게임 구현·검증의 최신 내용은 담당 작업 채팅에서 확인하세요.</p><dl><dt>이미지</dt><dd>${Number(data.counts.images).toLocaleString()}개</dd><dt>오디오</dt><dd>${Number(data.counts.audio).toLocaleString()}개</dd><dt>Unity 프로젝트</dt><dd>${escape(data.project)}</dd><dt>원본 대응 자료</dt><dd>${escape(data.reference)}</dd></dl><ul class="resource-links" role="list">${data.resources.map(row=>`<li><h3>${escape(row.title)}</h3><p>${escape(row.description)}</p>${fileUrl(row.file)?`<a href="${escape(fileUrl(row.file))}" target="_blank" rel="noopener">원문 열기 ↗</a><p class="resource-path">${escape(row.file.path)}</p>`:'<p>현재 파일 연결을 확인할 수 없습니다.</p>'}</li>`).join('')}</ul><a class="game-action" href="${escape(data.thread)}">대항해시대4 에셋 추출과 유니티 구현 채팅 ↗</a></section>`;
+  }
+  async function show(next){
+    const focused=root.contains(document.activeElement),restoreSelector=focused&&document.activeElement.id==='dk4-document';
+    stop();route=next;const current=revision;
+    root.innerHTML=header()+'<div class="game-loading"><progress aria-label="대항해시대4 자료 불러오는 중"></progress><p>공략 자료를 연결하고 있습니다.</p></div>';
+    try{
+      const loaded=await load();if(current!==revision)return;data=loaded;
+      const source=data.source;
+      const attribution=`<p class="guide-attribution">출처: <a href="${escape(source.url)}" target="_blank" rel="noopener noreferrer">${escape(source.title)} · ${escape(source.author)} ↗</a> · ${escape(source.published)}<br>2011년 첨부 공략입니다. HD판과의 차이는 별도 확인이 필요합니다.</p>`;
+      root.innerHTML=header()+(next.section==='resources'?resources():`${attribution}<div id="dk4-reader"></div>${guideList()}`);
+      if(next.section==='resources')return;
+      const guide=next.guide&&data.guides.find(x=>x.id===next.guide);
+      const reader=root.querySelector('#dk4-reader');
+      if(next.guide&&!guide){reader.innerHTML='<p role="status">해당 공략을 찾을 수 없습니다. 아래 목록에서 공략을 선택하세요.</p>';return;}
+      if(!guide)return;
+      document.title=guide.title+' 공략 · 대항해시대4 · Remake';
+      const url=fileUrl(guide.file);
+      reader.innerHTML=`<article class="guide-reader"><div class="guide-reader-head"><div><p class="eyebrow">${escape(guide.group)}</p><h2>${escape(guide.title)}</h2></div><a href="${escape(routeUrl())}">공략 목록으로</a></div><label for="dk4-document">다른 공략 선택</label><select id="dk4-document">${['캐릭터별 공략','공통 공략'].map(group=>`<optgroup label="${group}">${data.guides.filter(x=>x.group===group).map(row=>`<option value="${escape(row.id)}"${row.id===guide.id?' selected':''}>${escape(row.title)}</option>`).join('')}</optgroup>`).join('')}</select><div class="guide-actions">${url?`<a href="${escape(url)}" target="_blank" rel="noopener">PDF 원본 열기 ↗</a><a href="${escape(url)}?download=1">PDF 다운로드 ↓</a>`:''}</div><p class="guide-fallback">문서가 표시되지 않거나 모바일에서 잘리지 않는 전체 화면이 필요하면 PDF 원본 열기를 이용하세요.</p><div id="dk4-document-status"><progress aria-label="공략 PDF 불러오는 중"></progress><p>공략 PDF를 읽고 있습니다.</p></div><div id="dk4-pdf"></div></article>`;
+      root.querySelector('#dk4-document').onchange=event=>{location.hash=routeUrl({guide:event.target.value});};
+      if(focused){
+        const target=restoreSelector?root.querySelector('#dk4-document'):root.querySelector('.guide-reader h2');
+        if(!restoreSelector)target.tabIndex=-1;
+        target.focus({preventScroll:restoreSelector});
+      }
+      if(!url){root.querySelector('#dk4-document-status').textContent='PDF 원본 파일을 찾지 못했습니다. 자료 새로고침 후 다시 확인하세요.';return;}
+      controller=new AbortController();
+      try{
+        const blob=await readBlob('/files/'+guide.file.id,controller.signal);
+        if(current!==revision)return;
+        const {createPdfReader}=await import('./pdf-reader.js');
+        if(current!==revision)return;
+        pdfReader=createPdfReader(root.querySelector('#dk4-pdf'));await pdfReader.open(blob);
+        if(current!==revision)return;
+        root.querySelector('#dk4-document-status').textContent='원본 PDF · '+guide.file.name;
+      }catch(error){
+        if(current!==revision||error.name==='AbortError')return;
+        root.querySelector('#dk4-document-status').innerHTML='<p role="status">공략을 불러오지 못했습니다. PDF 원본 열기를 이용하거나 다시 시도하세요.</p><button type="button">다시 시도</button>';
+        root.querySelector('#dk4-document-status button').onclick=()=>show(next);
+      }
+    }catch{
+      if(current!==revision)return;
+      pending=null;
+      root.innerHTML=header()+'<div class="game-unavailable"><h2>공략 자료에 연결하지 못했습니다</h2><p>이 PC의 자료 연결이나 로그인 상태를 확인한 뒤 다시 시도하세요.</p><button type="button">다시 연결</button><a href="https://m.blog.naver.com/chokwangshik/70109516468" target="_blank" rel="noopener noreferrer">네이버 공략 출처 열기 ↗</a></div>';
+      root.querySelector('button').onclick=()=>show(next);
+    }
+  }
+  return {show,hide:stop,refresh(){data=null;pending=null;return show(route||gameRoute(location.hash));}};
+}

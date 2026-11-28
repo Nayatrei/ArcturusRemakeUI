@@ -25,6 +25,14 @@ export async function readJson(path,timeout=15000){
   if(!response.ok)throw Error('Source unavailable');
   return connectUrls(await response.json());
 }
+export async function readBlob(path,signal){
+  if(!/^\/files\/[a-f0-9]{24}$/.test(path))throw Error('Unregistered file URL');
+  const options={signal:signal?AbortSignal.any([signal,AbortSignal.timeout(45000)]):AbortSignal.timeout(45000),cache:'no-store',credentials:localFilesOnly?'omit':'same-origin'};
+  if(localFilesOnly)options.targetAddressSpace='loopback';
+  const response=await fetch(sourceUrl(path),options);
+  if(!response.ok)throw Error('Source unavailable');
+  return response.blob();
+}
 export function connectionState(connected){
   const panel=document.getElementById('local-connection');if(!panel)return;
   panel.querySelector('[role="status"]').textContent=connected?'이 PC의 원본 연결됨':'브라우저에서 원본에 연결하지 못했습니다. 이 PC에서 같은 화면을 직접 열 수 있습니다.';
