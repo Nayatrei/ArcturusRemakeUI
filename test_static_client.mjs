@@ -6,6 +6,30 @@ const element=()=>({dataset:{},setAttribute(){},addEventListener(){},append(){},
 globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
+const {gameRoute}=await import('./web/game-library.js');
+
+test('game routes keep existing Arcturus deep links and bound DK4 sections',()=>{
+  assert.deepEqual(gameRoute('#collection=remake&category=crafted&item=original-id'),{game:'arcturus',section:'guides',guide:''});
+  assert.deepEqual(gameRoute('#game=dk4&guide=raphael'),{game:'dk4',section:'guides',guide:'raphael'});
+  assert.equal(gameRoute('#game=dk4&section=resources').section,'resources');
+  assert.equal(gameRoute('#game=unknown&section=unknown').game,'arcturus');
+});
+
+test('PDF reads use registered IDs, a cancellation signal and private source options',async()=>{
+  const cancel=new AbortController(),id='a'.repeat(24),pdf=new Blob(['%PDF-1.4'],{type:'application/pdf'});
+  globalThis.fetch=async(url,options)=>{
+    assert.equal(url,'http://127.0.0.1:8899/files/'+id);
+    assert.equal(options.credentials,'omit');assert.equal(options.targetAddressSpace,'loopback');
+    assert.equal(options.cache,'no-store');assert.ok(options.signal);
+    cancel.abort();assert.equal(options.signal.aborted,true);
+    return {ok:true,blob:async()=>pdf};
+  };
+  assert.equal(await client.readBlob('/files/'+id,cancel.signal),pdf);
+  globalThis.fetch=()=>{throw Error('Invalid path must not be fetched');};
+  await assert.rejects(client.readBlob('/files/../../private/config.json'));
+  globalThis.fetch=async()=>({ok:false,status:401});
+  await assert.rejects(client.readBlob('/files/'+id));
+});
 test('direct local opening keeps the selected subject or map and stays on the companion',()=>{
   assert.equal(client.localViewUrl('https://nayatrei.github.io/ArcturusRemakeUI/target-comparison.html?set=ragnie-buildings&cell=RGN-06'),'http://127.0.0.1:8899/target-comparison.html?set=ragnie-buildings&cell=RGN-06');
   assert.equal(client.localViewUrl('https://remake.genesisframeworks.com/#collection=original&category=maps'),'http://127.0.0.1:8899/#collection=original&category=maps');

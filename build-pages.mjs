@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile, cp } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root=dirname(fileURLToPath(import.meta.url)),out=resolve(root,'pages-dist');
-const files=['index.html','style.css','icon.svg','app.js','viewer.js','data-source.js','crafted-work.js','artwork-selection.js','model-feedback.js','target-comparison.html','target-comparison.js','target-comparison.css','town-assets.html','town-assets.js','town-assets.css'];
+const files=['index.html','style.css','icon.svg','app.js','viewer.js','data-source.js','crafted-work.js','artwork-selection.js','model-feedback.js','game-library.js','game-library.css','pdf-reader.js','target-comparison.html','target-comparison.js','target-comparison.css','town-assets.html','town-assets.js','town-assets.css'];
 await mkdir(out,{recursive:true});
 for(const name of files){
   let content=await readFile(resolve(root,'web',name),'utf8');
@@ -15,4 +15,6 @@ for(const pkg of ['three','marked','dompurify']){
   for(const part of pkg==='three'?['build','examples/jsm','LICENSE']:pkg==='marked'?['lib','LICENSE']:['dist','LICENSE','LICENSE-MPL'])await cp(resolve(root,'node_modules',pkg,part),resolve(target,part),{recursive:true});
 }
 await writeFile(resolve(out,'.nojekyll'),'');
+const pdfTarget=resolve(out,'vendor/pdfjs-dist');await mkdir(resolve(pdfTarget,'build'),{recursive:true});
+for(const part of ['build/pdf.mjs','build/pdf.worker.mjs','cmaps','standard_fonts','wasm','LICENSE'])await cp(resolve(root,'node_modules/pdfjs-dist',part),resolve(pdfTarget,part),{recursive:true});
 console.log('Static UI built in pages-dist. Local assets and catalogs are excluded.');

@@ -1,19 +1,21 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arcturus · Research library</title><meta name="description" content="악튜러스의 맵, 모델, 캐릭터와 개발 기록을 살펴보는 로컬 자료함."><meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./target-comparison.css">
+<title>Remake · Research library</title><meta name="description" content="악튜러스와 대항해시대4의 공략, 원본 자료와 리메이크 제작 기록을 살펴보는 자료함."><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./target-comparison.css"><link rel="stylesheet" href="./game-library.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head><body>
 <a class="skip" href="#main">자료로 건너뛰기</a>
-<header class="topbar"><a class="brand" href="#category=maps"><img src="./icon.svg" alt="" width="40" height="40"><span>ARCTURUS<small>Research library</small></span></a>
+<header class="topbar"><a class="brand" href="#collection=remake&amp;category=work"><img src="./icon.svg" alt="" width="40" height="40"><span>REMAKE<small>Research library</small></span></a>
 <div class="searchbox"><span aria-hidden="true">⌕</span><label class="sr" for="search">자료 검색</label><input id="search" type="search" placeholder="마을, 캐릭터, 파일 이름 검색…" autocomplete="off"><kbd>/</kbd></div>
 <span class="connection" role="status"><i></i> 원본 연결됨</span><button id="refresh-library" class="text-button">자료 새로고침</button><a class="journal" href="./contributing" target="_blank" rel="noopener">작업 등록 안내 ↗</a><form id="logout" action="/logout" method="post" hidden><button class="text-button">로그아웃</button></form>
 </header>
+<nav class="game-tabs" aria-label="게임 선택"><a id="arcturus-game" href="#collection=remake&amp;category=work" aria-current="page">악튜러스 <small>Arcturus</small></a><a id="dk4-game" href="#game=dk4">대항해시대4 <small>Uncharted waters IV</small></a></nav>
 <div class="workspace"><aside class="sidebar"><p class="eyebrow">COLLECTION</p><nav id="categories" aria-label="자료 분류"></nav>
+<nav id="game-categories" aria-label="대항해시대4 자료 분류" hidden><a class="nav-button" href="#game=dk4" data-section="guides">공략 모음</a><a class="nav-button" href="#game=dk4&amp;section=resources" data-section="resources">리메이크 제작 자료</a></nav>
 <div class="side-note"><img src="./icon.svg" alt="" width="32" height="32"><p>기억 속 세계를<br>다시 만드는 자료.</p><span>원본 · 제작 · 분석 기록</span></div>
 <div class="side-meta"><span>원작 · 리메이크 제작 자료</span><time id="catalog-updated"></time><button id="guide" class="text-button">자료함 사용 안내 ↗</button></div>
 </aside>
-<main id="main" tabindex="-1"><div class="heading"><div><p id="breadcrumb" class="eyebrow">ARCHIVE / ENVIRONMENTS</p><h1 id="title">마을과 세계</h1><p id="description">원작의 공간을 열고, 배치와 제작 자료를 함께 살펴보세요.</p>
+<main id="main" tabindex="-1"><div id="arcturus-content"><div class="heading"><div><p id="breadcrumb" class="eyebrow">ARCHIVE / ENVIRONMENTS</p><h1 id="title">마을과 세계</h1><p id="description">원작의 공간을 열고, 배치와 제작 자료를 함께 살펴보세요.</p>
 <p id="character-reference" hidden><a class="review-source" href="https://projectarcturus.fandom.com/ko/wiki/%EB%B6%84%EB%A5%98:%EC%BA%90%EB%A6%AD%ED%84%B0" target="_blank" rel="noopener noreferrer">캐릭터 참고자료 · 악튜러스 팬 위키 ↗</a></p></div><span id="total" class="total"></span></div>
 <nav id="building-views" aria-label="건물 보기" hidden><a id="target-view" href="#collection=remake&amp;category=buildings">원작 ↔ 목표 원화</a><a id="materials-view" href="#collection=remake&amp;category=buildings&amp;view=materials">이전 재질 기록</a></nav>
 <div id="building-gallery" hidden></div>
@@ -26,4 +28,4 @@
 <div class="filters"><label for="group">분류</label><select id="group"><option value="">전체</option></select><label id="chapter-label" for="chapter">장별 근거</label><select id="chapter"><option value="">전체</option><option value="prologue">서장</option><option value="chapter-1">1장</option><option value="chapter-2">2장</option><option value="chapter-3">3장</option><option value="finale">종장</option></select><label id="status-label" for="status-filter" hidden>작업 상태</label><select id="status-filter" hidden><option value="">전체 상태</option><option value="active">진행 중 · 기록 기준</option><option value="verified">단계 검증 완료</option><option value="concept">원화 제작</option><option value="review">검토·후속 작업</option><option value="archive">이전 작업 기록</option></select><button id="clear" class="text-button">필터 초기화</button></div>
 <div id="cards" class="cards" aria-live="polite"></div><div class="pagination" hidden><button id="more-results">자료 더 보기 ↓</button></div></section>
 <footer>Arcturus reference archive <span>원본 검증과 게임 실행 검증은 구분합니다.</span></footer>
-</main></div><script type="module" src="./app.js?v=20261119-character-reference"></script></body></html>
+</div><section id="game-library" hidden></section></main></div><script type="module" src="./app.js?v=20261127-game-library"></script></body></html>
