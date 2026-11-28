@@ -314,6 +314,13 @@ function readRoute(){
   $('arcturus-game').setAttribute('aria-current',dk4?'false':'page');$('dk4-game').setAttribute('aria-current',dk4?'page':'false');
   activeGame=game.game;
   if(dk4){
+    const arcturusLink=$('arcturus-game'),browse=history.state?.arcturusReturn;
+    if(browse?.hash?.startsWith('#')){
+      arcturusLink.href=browse.hash;
+      arcturusScroll=browse.y;
+    } else {
+      history.replaceState({...history.state,arcturusReturn:{hash:arcturusLink.hash,y:arcturusScroll}},'');
+    }
     document.querySelector('.searchbox').hidden=true;document.title='대항해시대4 · Remake';
     $('game-categories').querySelectorAll('a').forEach(link=>link.setAttribute('aria-current',link.dataset.section===game.section?'page':'false'));
     gameLibrary.show(game);return;

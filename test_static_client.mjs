@@ -7,6 +7,7 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
+const {filterPortraits,portraitVersions}=await import('./web/dk4-portraits.js');
 
 test('game routes keep existing Arcturus deep links and bound DK4 sections',()=>{
   assert.deepEqual(gameRoute('#collection=remake&category=crafted&item=original-id'),{game:'arcturus',section:'guides',guide:''});
@@ -109,4 +110,32 @@ test('comparisons use registered result and build reference, preserving the prod
   assert.deepEqual(shown.map(x=>x.result.url),['/files/result','/files/second']);
   assert.equal(shown[0].art,art);assert.equal(shown[0].original,original);assert.equal(shown[0].work.id,work.id);
   assert.equal(shown[1].art,undefined);
+});
+
+
+test('DK4 portrait routing keeps selected history and validated filters', () => {
+  const hash = '#game=dk4&section=portraits&group=companions&status=pending_user_review&q=190&person=companion&version=legacy';
+  assert.deepEqual(gameRoute(hash), {
+    game: 'dk4', section: 'portraits', group: 'companions', status: 'pending_user_review',
+    q: '190', person: 'companion', version: 'legacy',
+  });
+  assert.equal(gameRoute('#game=dk4&section=portraits&group=all').group, '');
+});
+
+test('portrait comparison keeps the original and defaults to the declared current file', () => {
+  const id = '1234567890abcdef12345678';
+  const original = { key: 'original', file: { id } };
+  const current = { key: 'current', file: { id }, acceptance: 'pending_user_review' };
+  const legacy = { key: 'last-file', file: { id }, acceptance: 'historical_concept' };
+  const person = {
+    id: 'companion', name: 'Sample', actorIndex: 190, group: 'companions',
+    originalVersionKey: 'original', currentVersionKey: 'current', versions: [original, current, legacy],
+  };
+  assert.deepEqual(portraitVersions(person), { original, current, selected: current });
+  assert.deepEqual(portraitVersions(person, legacy.key), { original, current, selected: legacy });
+  assert.equal(portraitVersions(person, original.key).selected, current);
+  assert.deepEqual(filterPortraits([person], { q: '190', status: 'pending_user_review' }), [person]);
+  assert.deepEqual(filterPortraits([person], { status: 'approved' }), []);
+  assert.equal(client.registeredFileUrl({ url: 'https://example.com/portrait.png' }), '');
+  assert.equal(client.registeredFileUrl({ id }), 'http://127.0.0.1:8899/files/' + id);
 });
