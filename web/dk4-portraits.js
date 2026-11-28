@@ -48,6 +48,13 @@ function personLabel(person) {
   return [groups[person.group], Number.isInteger(number) ? ('#' + number) : ''].filter(Boolean).join(' ');
 }
 
+function fixedCompanionLabel(person, heroes) {
+  if (person.group !== 'companions' || !Number.isInteger(person.heroNumber)) return '';
+  const hero = heroes.get(person.heroNumber);
+  const label = hero ? `주인공 ${person.heroNumber} · ${hero} 고정 동료` : `주인공 ${person.heroNumber} 고정 동료`;
+  return `<p class="portrait-affiliation">${escape(label)}</p>`;
+}
+
 function statusLabel(version) {
   return Object.hasOwn(acceptance, version?.acceptance) ? acceptance[version.acceptance] : '기록 확인 필요';
 }
@@ -96,7 +103,7 @@ function portraitPair(person, original, selected, isCurrent, options) {
   </div>`;
 }
 
-function portraitCard(person, route) {
+function portraitCard(person, route, heroes) {
   const { original, current } = portraitVersions(person);
   const historyCount = person.versions.filter(row => row !== original && row !== current).length;
   const state = registeredFileUrl(original?.file) && registeredFileUrl(current?.file)
@@ -105,7 +112,7 @@ function portraitCard(person, route) {
   const href = portraitHref({ ...route, person: person.id, version: '' });
   return `<li class="portrait-card">
     <div class="portrait-card-head">
-      <div><p>${escape(personLabel(person))}</p><h4>${escape(person.name)}</h4></div>
+      <div><p>${escape(personLabel(person))}</p><h4>${escape(person.name)}</h4>${fixedCompanionLabel(person, heroes)}</div>
       <span class="portrait-status">${escape(state)}</span>
     </div>
     ${portraitPair(person, original, current, true)}
@@ -130,7 +137,7 @@ function portraitNote(person, selected, current) {
 export function createPortraitBrowser() {
   let remembered;
 
-  function renderList(root, archive, route, previous) {
+  function renderList(root, archive, route, previous, heroes) {
     const returning = previous?.section === 'portraits' && previous.person;
     const partial = archive.state === 'partial'
       ? '<p class="portrait-notice" role="status">일부 원화 파일의 연결을 확인해야 합니다.</p>'
@@ -168,7 +175,7 @@ export function createPortraitBrowser() {
         const people = matches.filter(person => person.group === key);
         return people.length ? `<section class="portrait-group" aria-labelledby="portraits-${key}">
           <h3 id="portraits-${key}">${name} <span>${people.length}명</span></h3>
-          <ul class="portrait-grid" role="list">${people.map(person => portraitCard(person, filters)).join('')}</ul>
+          <ul class="portrait-grid" role="list">${people.map(person => portraitCard(person, filters, heroes)).join('')}</ul>
         </section>` : '';
       }).join('') : '<p class="portrait-notice">조건에 맞는 인물이 없습니다.</p>';
     }
@@ -210,7 +217,7 @@ export function createPortraitBrowser() {
     }
   }
 
-  function renderDetail(root, archive, route, previous, hadFocus) {
+  function renderDetail(root, archive, route, previous, hadFocus, heroes) {
     const person = archive.people.find(row => row.id === route.person);
     const back = portraitHref({ ...route, person: '', version: '' });
     const saved = history.state?.portraitBrowse;
@@ -237,7 +244,7 @@ export function createPortraitBrowser() {
     const zoomable = registeredFileUrl(original?.file) || registeredFileUrl(selected?.file);
     root.innerHTML = `<article class="portrait-detail" aria-labelledby="portrait-person">
       <div class="portrait-detail-head">${backLink}</div>
-      <div class="portrait-person-head"><p class="portrait-meta">${escape(personLabel(person))}</p><h1 id="portrait-person" tabindex="-1">${escape(person.name)}</h1></div>
+      <div class="portrait-person-head"><p class="portrait-meta">${escape(personLabel(person))}</p><h1 id="portrait-person" tabindex="-1">${escape(person.name)}</h1>${fixedCompanionLabel(person, heroes)}</div>
       <div class="portrait-detail-controls">
         ${options ? `<label for="portrait-version">비교할 버전<select id="portrait-version">${options}</select></label>` : ''}
         ${zoomable ? '<button class="portrait-zoom-open" type="button">비교 이미지 크게 보기</button>' : ''}
@@ -280,8 +287,10 @@ export function createPortraitBrowser() {
         root.querySelector('button').onclick = refresh;
         return;
       }
-      if (route.person) renderDetail(root, archive, route, previous, hadFocus);
-      else renderList(root, archive, route, previous);
+      const heroes = new Map(archive.people.filter(person => person.group === 'protagonists')
+        .map(person => [person.heroNumber, person.name]));
+      if (route.person) renderDetail(root, archive, route, previous, hadFocus, heroes);
+      else renderList(root, archive, route, previous, heroes);
     },
   };
 }

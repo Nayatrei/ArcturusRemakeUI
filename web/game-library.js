@@ -1,5 +1,6 @@
 import { readJson, readBlob, registeredFileUrl as fileUrl } from './data-source.js';
 import { createPortraitBrowser, portraitRoute } from './dk4-portraits.js';
+import { createVoyageSkin } from './dk4-voyage.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const routeUrl=(values={})=>'#'+new URLSearchParams({game:'dk4',...values});
@@ -14,6 +15,7 @@ export function gameRoute(hash){
 export function createGameLibrary(root){
   let data,pending,revision=0,controller,pdfReader,route;
   const portraits=createPortraitBrowser();
+  const applyVoyageSkin=createVoyageSkin(document.body);
   function stop(){
     revision++;controller?.abort();controller=null;
     pdfReader?.destroy();pdfReader=null;
@@ -42,6 +44,7 @@ export function createGameLibrary(root){
     if(!data)root.innerHTML=header()+'<div class="game-loading"><progress aria-label="대항해시대4 자료 불러오는 중"></progress></div>';
     try{
       const loaded=await load();if(current!==revision)return;data=loaded;
+      void applyVoyageSkin(data.uiSkin);
       if(previous?.section!==next.section)window.scrollTo(0,0);
       if(next.section==='portraits'){
         document.title='원화 비교 · 대항해시대4 · Remake';
@@ -84,6 +87,7 @@ export function createGameLibrary(root){
     }catch{
       if(current!==revision)return;
       pending=null;
+      void applyVoyageSkin(undefined);
       const label=next.section==='portraits'?'원화 비교':'대항해시대4 자료';
       const guideSource=next.section==='guides'?'<a href="https://m.blog.naver.com/chokwangshik/70109516468" target="_blank" rel="noopener noreferrer">네이버 공략 출처 열기 ↗</a>':'';
       root.innerHTML=header()+`<div class="game-unavailable"><h2>${label}에 연결하지 못했습니다</h2><p>이 PC의 자료 연결이나 로그인 상태를 확인한 뒤 다시 시도하세요.</p><button type="button">다시 연결</button>${guideSource}</div>`;

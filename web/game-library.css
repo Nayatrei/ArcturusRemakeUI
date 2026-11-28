@@ -101,6 +101,7 @@
   font-variant-numeric: tabular-nums;
 }
 .portrait-status { text-align: right; flex: 0 0 auto; }
+.portrait-affiliation { margin-block-start: 4px; font-size: 13px; color: var(--muted); word-break: keep-all; }
 .portrait-card-foot { align-items: center; }
 .portrait-card-foot .portrait-link { margin-inline-start: auto; }
 .portrait-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

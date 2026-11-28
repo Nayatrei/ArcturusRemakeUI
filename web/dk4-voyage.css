@@ -1,0 +1,91 @@
+/* DK4 uses the original Voyage UI sprites shared with the game. */
+body[data-active-game="dk4"] {
+  --bg: #091114;
+  --surface: #1c2c31;
+  --raised: #233840;
+  --line: #496066;
+  --text: #eee5cc;
+  --muted: #c6c2b5;
+  --gold: #dec58f;
+}
+
+body[data-active-game="dk4"] .topbar {
+  background: #14262d;
+}
+
+body[data-active-game="dk4"] .workspace {
+  background: linear-gradient(180deg, #172e36, var(--bg) 560px);
+}
+
+body[data-active-game="dk4"] .portrait-media {
+  background: #0d1a21;
+}
+
+body[data-active-game="dk4"] :is(.portrait-card, .portrait-note, .portrait-zoom, .guide-card, .guide-reader, .game-unavailable, .game-resources) {
+  border-color: #6d6855;
+  background-color: var(--surface);
+}
+
+body[data-active-game="dk4"] :is(#game-categories [aria-current="page"], .portrait-card-foot .portrait-link, .portrait-zoom-open, .portrait-zoom button, .game-unavailable button) {
+  border: 1px solid #8a7957;
+  border-radius: 4px;
+  background-color: #1e363b;
+  color: var(--text);
+  padding-inline: 12px;
+}
+
+@supports (border-image-slice: 40 fill) {
+  body[data-active-game="dk4"][data-voyage-skin="ready"] :is(.portrait-card, .portrait-note, .portrait-zoom, .guide-card, .guide-reader, .game-unavailable, .game-resources) {
+    border-color: transparent;
+    border-image: var(--voyage-panel) var(--voyage-panel-slices) fill / 12px stretch;
+  }
+
+  body[data-active-game="dk4"][data-voyage-skin="ready"] :is(#game-categories [aria-current="page"], .portrait-card-foot .portrait-link, .portrait-zoom-open, .portrait-zoom button, .game-unavailable button) {
+    border-color: transparent;
+    border-image: var(--voyage-button) var(--voyage-button-slices) fill / 8px 14px stretch;
+  }
+}
+
+body[data-active-game="dk4"][data-voyage-skin="ready"] .portrait-media {
+  container-type: size;
+  position: relative;
+}
+
+body[data-active-game="dk4"][data-voyage-skin="ready"] .portrait-media img {
+  padding: 7% 6%;
+}
+
+@supports (width: 1cqh) {
+  body[data-active-game="dk4"][data-voyage-skin="ready"] .portrait-media img {
+    max-inline-size: 66.67cqh;
+    padding-block: min(8%, 7cqh);
+    padding-inline: min(6%, 4.5cqh);
+  }
+}
+
+body[data-active-game="dk4"][data-voyage-skin="ready"] .portrait-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--voyage-portrait-frame) center / contain no-repeat;
+  pointer-events: none;
+}
+
+body[data-active-game="dk4"] :is(.portrait-card-foot .portrait-link, .portrait-zoom-open, .portrait-zoom button, .game-unavailable button):is(:hover, :focus-visible) {
+  color: #fff3d9;
+  filter: brightness(1.12);
+}
+
+body[data-active-game="dk4"] :is(.portrait-card-foot .portrait-link, .portrait-zoom-open, .portrait-zoom button, .game-unavailable button):active {
+  filter: brightness(.92);
+}
+
+@media (forced-colors: active) {
+  body[data-active-game="dk4"][data-voyage-skin="ready"] .portrait-media::after { content: none; }
+  body[data-active-game="dk4"][data-voyage-skin="ready"] .portrait-media img { max-inline-size: 100%; padding: 0; }
+  body[data-active-game="dk4"] :is(#game-categories [aria-current="page"], .portrait-card, .portrait-link, .portrait-note, .portrait-zoom, .portrait-zoom button, .portrait-zoom-open, .guide-card, .guide-reader, .game-unavailable, .game-unavailable button, .game-resources) {
+    border-image: none;
+    border-color: ButtonText;
+    filter: none;
+  }
+}
