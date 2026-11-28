@@ -5,6 +5,7 @@ const bridge=localFilesOnly?companion:'';
 const siteRoot=new URL('.',import.meta.url);
 export const pageUrl=path=>new URL(path.replace(/^\//,''),siteRoot).href;
 export const sourceUrl=path=>path.startsWith('/files/')||path.startsWith('/api/')||path==='/contributing'?bridge+path:path;
+export const registeredFileUrl=file=>/^[a-f0-9]{24}$/.test(file?.id||'')?sourceUrl('/files/'+file.id):'';
 export function connectUrls(value){
   if(typeof value==='string')return value.startsWith('/files/')?sourceUrl(value):value.startsWith('/target-comparison.html')||value.startsWith('/town-assets.html')?pageUrl(value):value;
   if(Array.isArray(value))return value.map(connectUrls);
