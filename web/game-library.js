@@ -1,6 +1,7 @@
 import { readJson, readBlob, registeredFileUrl as fileUrl } from './data-source.js';
 import { createPortraitBrowser, portraitRoute } from './dk4-portraits.js';
 import { createVoyageSkin } from './dk4-voyage.js';
+import { artworkSections, artworkRoute, createArtworkBrowser } from './dk4-artwork.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const routeUrl=(values={})=>'#'+new URLSearchParams({game:'dk4',...values});
@@ -9,12 +10,14 @@ export function gameRoute(hash){
   const game=params.get('game')==='dk4'?'dk4':'arcturus';
   const section=params.get('section');
   if(game==='dk4'&&section==='portraits')return {game,section,...portraitRoute(params)};
+  if(game==='dk4'&&Object.hasOwn(artworkSections,section))return {game,section,...artworkRoute(params)};
   return {game,section:section==='resources'?'resources':'guides',guide:params.get('guide')||''};
 }
 
 export function createGameLibrary(root){
   let data,pending,revision=0,controller,pdfReader,route;
   const portraits=createPortraitBrowser();
+  const artwork=createArtworkBrowser(),artworkCache=new Map();
   const applyVoyageSkin=createVoyageSkin(document.body);
   function stop(){
     revision++;controller?.abort();controller=null;
@@ -36,7 +39,7 @@ export function createGameLibrary(root){
   function resources(){
     return `<section class="game-resources"><h2>리메이크 제작 자료</h2><p>연결된 프로젝트의 추출 색인과 사용 안내입니다. 게임 구현·검증의 최신 내용은 담당 작업 채팅에서 확인하세요.</p><dl><dt>이미지</dt><dd>${Number(data.counts.images).toLocaleString()}개</dd><dt>오디오</dt><dd>${Number(data.counts.audio).toLocaleString()}개</dd><dt>Unity 프로젝트</dt><dd>${escape(data.project)}</dd><dt>원본 대응 자료</dt><dd>${escape(data.reference)}</dd></dl><ul class="resource-links" role="list">${data.resources.map(row=>`<li><h3>${escape(row.title)}</h3><p>${escape(row.description)}</p>${fileUrl(row.file)?`<a href="${escape(fileUrl(row.file))}" target="_blank" rel="noopener">원문 열기 ↗</a><p class="resource-path">${escape(row.file.path)}</p>`:'<p>현재 파일 연결을 확인할 수 없습니다.</p>'}</li>`).join('')}</ul><a class="game-action" href="${escape(data.thread)}">대항해시대4 에셋 추출과 유니티 구현 채팅 ↗</a></section>`;
   }
-  function refresh(){data=null;pending=null;return show(gameRoute(location.hash));}
+  function refresh(){data=null;pending=null;artworkCache.clear();return show(gameRoute(location.hash));}
   async function show(next){
     const previous=route;
     const focused=root.contains(document.activeElement),restoreSelector=focused&&document.activeElement.id==='dk4-document';
@@ -46,6 +49,17 @@ export function createGameLibrary(root){
       const loaded=await load();if(current!==revision)return;data=loaded;
       void applyVoyageSkin(data.uiSkin);
       if(previous?.section!==next.section)window.scrollTo(0,0);
+      if(Object.hasOwn(artworkSections,next.section)){
+        document.title=artworkSections[next.section]+' · 대항해시대4 · Remake';
+        root.innerHTML='<div class="game-loading"><progress aria-label="원화 목록 불러오는 중"></progress><p>원화 목록을 연결하고 있습니다.</p></div>';
+        const section=next.section;
+        if(!artworkCache.has(section))artworkCache.set(section,readJson('/api/game/dk4/artwork/'+section,60000).catch(error=>{artworkCache.delete(section);throw error;}));
+        const archive=await artworkCache.get(section);
+        if(current!==revision)return;
+        root.innerHTML='<div id="dk4-artwork"></div>';
+        artwork.show(root.firstElementChild,archive,next,previous,focused);
+        return;
+      }
       if(next.section==='portraits'){
         document.title='원화 비교 · 대항해시대4 · Remake';
         root.innerHTML='<div id="dk4-portraits"></div>';
@@ -88,7 +102,7 @@ export function createGameLibrary(root){
       if(current!==revision)return;
       pending=null;
       void applyVoyageSkin(undefined);
-      const label=next.section==='portraits'?'원화 비교':'대항해시대4 자료';
+      const label=artworkSections[next.section]||(next.section==='portraits'?'원화 비교':'대항해시대4 자료');
       const guideSource=next.section==='guides'?'<a href="https://m.blog.naver.com/chokwangshik/70109516468" target="_blank" rel="noopener noreferrer">네이버 공략 출처 열기 ↗</a>':'';
       root.innerHTML=header()+`<div class="game-unavailable"><h2>${label}에 연결하지 못했습니다</h2><p>이 PC의 자료 연결이나 로그인 상태를 확인한 뒤 다시 시도하세요.</p><button type="button">다시 연결</button>${guideSource}</div>`;
       root.querySelector('button').onclick=refresh;

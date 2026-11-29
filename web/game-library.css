@@ -162,3 +162,34 @@
   .portrait-zoom .portrait-media { aspect-ratio: 4 / 5; height: auto; max-height: 62dvh; }
 }
 .portrait-pair.portrait-pair-single { grid-template-columns: minmax(0, 1fr); }
+.portrait-unregistered { border: 1px dashed var(--line); }
+.portrait-unregistered .portrait-missing { font-size: 14px; }
+#game-categories { min-height: 0; overflow-y: auto; }
+.artwork-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+.artwork-card h2 { margin: 4px 0 0; font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.artwork-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.artwork-pane { display: grid; grid-template-rows: auto 1fr; gap: 8px; margin: 0; min-width: 0; }
+.artwork-pane figcaption { display: grid; gap: 4px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.artwork-pane figcaption span { color: var(--muted); }
+.artwork-media, .dk4-artwork .portrait-media { display: grid; place-items: center; aspect-ratio: 16 / 10; min-width: 0; overflow: hidden; background: var(--bg); border-radius: 4px; }
+.artwork-media img { width: 100%; height: 100%; object-fit: contain; }
+.dk4-artwork .portrait-media::after { display: none; }
+.dk4-artwork .portrait-pane { grid-template-rows: auto 1fr; }
+.artwork-detail { display: grid; gap: 20px; }
+.artwork-detail > .artwork-pair { gap: 16px; }
+.artwork-detail .artwork-media, .artwork-detail .portrait-media { aspect-ratio: 16 / 10; }
+.artwork-files { padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.artwork-files summary { cursor: pointer; min-height: 44px; padding-block: 12px; color: var(--gold); }
+.artwork-files p { margin-block: 12px; }
+.artwork-files h2 { font-size: 18px; margin-block-start: 20px; }
+.artwork-files button, .artwork-pages a { min-height: 44px; }
+.artwork-pages { flex-direction: row; align-items: center; justify-content: center; gap: 24px; margin-block: 24px; }
+.artwork-pages a { display: inline-flex; align-items: center; color: var(--gold); }
+.artwork-zoom > .artwork-pair { min-height: 0; overflow: auto; }
+.artwork-zoom .artwork-media { aspect-ratio: auto; height: clamp(160px, 60dvh, 680px); }
+@media (max-width: 800px) {
+  #game-categories { overflow-x: auto; overflow-y: hidden; }
+  .artwork-detail > .artwork-pair, .artwork-zoom > .artwork-pair { grid-template-columns: minmax(0, 1fr); }
+  .artwork-detail, .artwork-pair { gap: 12px; }
+  .artwork-zoom .artwork-media { aspect-ratio: 16 / 10; height: auto; }
+}

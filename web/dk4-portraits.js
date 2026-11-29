@@ -10,7 +10,7 @@ const acceptance = {
   accepted_as_style_direction_for_transfer: '스타일 기준 채택',
   approved: '승인',
   unavailable: '파일 확인 필요',
-  original_only: '원작만 있음',
+  original_only: '미등록',
 };
 const filterStates = ['pending_user_review', 'approved', 'original_only', 'unavailable'];
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => (
@@ -100,13 +100,21 @@ function portraitPane(person, version, title, { detail = false, eager = false } 
   </figure>`;
 }
 
-function portraitPair(person, original, selected, isCurrent, options) {
+export function unregisteredPane(title = '새 원화', message = '미등록') {
+  return `<figure class="portrait-pane"><figcaption><strong>${escape(title)}</strong></figcaption>
+    <div class="portrait-media portrait-unregistered"><span class="portrait-missing">${escape(message)}</span></div></figure>`;
+}
+
+export function portraitPair(person, original, selected, isCurrent, options) {
   const selectedTitle = selected?.artType === 'fullbody' ? '전신 콘셉트'
     : selected?.acceptance === 'rejected_by_user' ? '반려 시안'
       : isCurrent ? '최신 검토본' : selected?.label || '이전 버전';
-  if (!person.currentVersionKey || !person.originalVersionKey) {
+  if (!person.originalVersionKey) {
     return `<div class="portrait-pair portrait-pair-single">${portraitPane(person, selected || original,
-      person.originalVersionKey ? (selected && selected !== original ? selected.label : '원작') : selectedTitle, options)}</div>`;
+      selectedTitle, options)}</div>`;
+  }
+  if (!person.currentVersionKey && (!selected || selected.acceptance === 'reference')) {
+    return `<div class="portrait-pair">${portraitPane(person, selected || original, '원작', options)}${unregisteredPane()}</div>`;
   }
   return `<div class="portrait-pair">
     ${portraitPane(person, original, '원작', options)}
@@ -262,7 +270,7 @@ export function createPortraitBrowser() {
       </div>
       ${route.version && route.version !== selected?.key ? '<p class="portrait-notice" role="status">요청한 이력을 찾을 수 없습니다.</p>' : ''}
       ${pair}
-      ${!person.currentVersionKey ? '<p class="portrait-notice">원작 자료입니다. 새 원화가 연결되면 비교해서 볼 수 있습니다.</p>' : ''}
+      ${!person.currentVersionKey ? '<p class="portrait-notice">새 원화 미등록 · 오른쪽 빈칸은 아직 제작·연결된 새 원화가 없다는 뜻입니다.</p>' : ''}
       ${!person.originalVersionKey ? '<p class="portrait-notice">새로 제작한 범용 전투원 원화입니다. 원작 게임의 특정 인물과 대응하지 않습니다.</p>' : ''}
       ${portraitNote(person, selected, current)}
       ${zoomable ? '<dialog class="portrait-zoom" aria-labelledby="portrait-zoom-heading"></dialog>' : ''}
