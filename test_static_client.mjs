@@ -9,6 +9,29 @@ const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
 const {filterPortraits,portraitVersions}=await import('./web/dk4-portraits.js');
 
+test('generic naval art keeps its own current portrait without a missing-original status',()=>{
+  const current={key:'portrait-eastern-v01',file:{id:'b'.repeat(24)},acceptance:'pending_user_review'};
+  const rejected={key:'rejected-royalcourt-v2',file:{id:'c'.repeat(24)},acceptance:'rejected_by_user'};
+  const person={id:'dk4-naval-001',group:'navy',number:1,name:'Admiral',region:'유럽',side:'해군',originalVersionKey:null,currentVersionKey:current.key,versions:[current,rejected]};
+  assert.equal(gameRoute('#game=dk4&section=portraits&group=navy').group,'navy');
+  assert.equal(gameRoute('#game=dk4&section=portraits&group=pirates').group,'pirates');
+  assert.deepEqual(filterPortraits([person],{status:'pending_user_review'}),[person]);
+  assert.deepEqual(filterPortraits([person],{status:'unavailable'}),[]);
+  assert.deepEqual(filterPortraits([person],{q:'유럽'}),[person]);
+  assert.equal(portraitVersions(person).original,undefined);
+  assert.equal(portraitVersions(person).selected,current);
+  assert.equal(portraitVersions(person,rejected.key).selected,rejected);
+});
+
+test('fullbody selection preserves current bust and its reloadable route',()=>{
+  const original={key:'original'},current={key:'current'},body={key:'fullbody-royalcourt-v2',artType:'fullbody'};
+  const person={originalVersionKey:'original',currentVersionKey:'current',versions:[original,current,body]};
+  const route=gameRoute('#game=dk4&section=portraits&group=enemies&person=enemy&version=fullbody-royalcourt-v2');
+  assert.equal(route.version,body.key);
+  assert.equal(portraitVersions(person,route.version).selected,body);
+  assert.equal(portraitVersions(person,route.version).current,current);
+});
+
 test('all NPC groups retain deep links, faction search and original-only state',()=>{
   const file={id:'a'.repeat(24)};
   const original={key:'original',file,acceptance:'reference'};
