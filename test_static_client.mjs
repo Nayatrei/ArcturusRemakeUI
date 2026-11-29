@@ -7,7 +7,43 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
-const {filterPortraits,portraitVersions}=await import('./web/dk4-portraits.js');
+const {filterPortraits,portraitVersions,portraitPair}=await import('./web/dk4-portraits.js');
+const {artworkHref,filterArtwork,artworkPair}=await import('./web/dk4-artwork.js');
+
+test('unregistered NPCs show an explicit empty remake pane, never a duplicate original',()=>{
+  const original={key:'original',acceptance:'reference',file:{id:'a'.repeat(24)},width:4,height:8};
+  const person={name:'NPC',originalVersionKey:'original',currentVersionKey:null,versions:[original]};
+  const html=portraitPair(person,original,original,false);
+  assert.equal((html.match(/<img /g)||[]).length,1);
+  assert.match(html,/portrait-unregistered/);assert.match(html,/미등록/);
+  assert.equal((html.match(/<figure /g)||[]).length,2);
+  const generic={...person,originalVersionKey:null,currentVersionKey:'original'};
+  assert.doesNotMatch(portraitPair(generic,undefined,original,true),/미등록/);
+});
+
+test('artwork category routes preserve filtering, page, item and version on reload',()=>{
+  for(const section of ['cities','scenes','ships','items','interface']){
+    const route=gameRoute(artworkHref({section,q:'항구',group:'도시',status:'unregistered',page:3,item:'abc',version:'v2'}));
+    assert.deepEqual(route,{game:'dk4',section,q:'항구',group:'도시',status:'unregistered',page:3,item:'abc',version:'v2'});
+  }
+  assert.equal(gameRoute('#game=dk4&section=cities&page=-5').page,1);
+  assert.equal(gameRoute('#game=dk4&section=cities&page=999999').page,1000);
+  assert.equal(gameRoute('#game=dk4&section=cities&status=unknown').status,'');
+});
+
+test('artwork comparison separates missing registration from broken files and original variants',()=>{
+  const v={key:'original',acceptance:'reference',file:{id:'a'.repeat(24)},width:512,height:256};
+  const item={id:'one',name:'TownGrp #0000',group:'도시',originalVersionKey:'original',currentVersionKey:null,versions:[v]};
+  const broken={...item,id:'broken',versions:[{...v,file:null}]};
+  assert.deepEqual(filterArtwork([item,broken],{status:'unregistered'}).map(x=>x.id),['one']);
+  assert.deepEqual(filterArtwork([item,broken],{status:'unavailable'}).map(x=>x.id),['broken']);
+  assert.deepEqual(filterArtwork([item],{q:'TownGrp',group:'도시'}),[item]);
+  const html=artworkPair(item,'original',true);
+  assert.equal((html.match(/<img /g)||[]).length,1);assert.match(html,/width="512" height="256"/);
+  assert.match(html,/미등록/);assert.doesNotMatch(html,/src="undefined"/);
+  const concept={...item,originalVersionKey:null,currentVersionKey:'v2',versions:[{...v,key:'v2',acceptance:'pending_user_review'}]};
+  assert.match(artworkPair(concept),/원작 연결 미확인/);
+});
 
 test('generic naval art keeps its own current portrait without a missing-original status',()=>{
   const current={key:'portrait-eastern-v01',file:{id:'b'.repeat(24)},acceptance:'pending_user_review'};
