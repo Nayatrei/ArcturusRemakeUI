@@ -1,6 +1,6 @@
 import { registeredFileUrl } from './data-source.js';
 
-const groups = { protagonists: '주인공', companions: '동료' };
+const groups = { protagonists: '주인공', companions: '동료', npcs: '일반 NPC', enemies: '적군·세력', others: '기타·미확정' };
 const acceptance = {
   reference: '원작 자료',
   pending_user_review: '검토 대기',
@@ -10,8 +10,9 @@ const acceptance = {
   accepted_as_style_direction_for_transfer: '스타일 기준 채택',
   approved: '승인',
   unavailable: '파일 확인 필요',
+  original_only: '원작만 있음',
 };
-const filterStates = ['pending_user_review', 'approved', 'unavailable'];
+const filterStates = ['pending_user_review', 'approved', 'original_only', 'unavailable'];
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]
 ));
@@ -39,13 +40,13 @@ function portraitHref(route = {}) {
 export function portraitVersions(person, key = '') {
   const original = person.versions.find(row => row.key === person.originalVersionKey);
   const current = person.versions.find(row => row.key === person.currentVersionKey);
-  const selected = person.versions.find(row => row.key === key && row.key !== person.originalVersionKey) || current;
+  const selected = person.versions.find(row => row.key === key && (row !== original || !current)) || current || original;
   return { original, current, selected };
 }
 
 function personLabel(person) {
-  const number = person.group === 'companions' ? person.actorIndex : person.heroNumber;
-  return [groups[person.group], Number.isInteger(number) ? ('#' + number) : ''].filter(Boolean).join(' ');
+  const number = person.group === 'protagonists' ? person.heroNumber : person.actorIndex;
+  return [groups[person.group], Number.isInteger(number) ? ('#' + number) : '', person.faction].filter(Boolean).join(' · ');
 }
 
 function fixedCompanionLabel(person, heroes) {
@@ -59,18 +60,21 @@ function statusLabel(version) {
   return Object.hasOwn(acceptance, version?.acceptance) ? acceptance[version.acceptance] : '기록 확인 필요';
 }
 
+function portraitState(person) {
+  const { original, current } = portraitVersions(person);
+  if (!registeredFileUrl(original?.file)) return 'unavailable';
+  if (!person.currentVersionKey) return 'original_only';
+  return registeredFileUrl(current?.file) ? current.acceptance : 'unavailable';
+}
+
 export function filterPortraits(people, route) {
   const query = (route.q || '').trim().normalize('NFKC').toLowerCase();
   return people.filter(person => {
     if (route.group && person.group !== route.group) return false;
     if (route.status) {
-      const { original, current } = portraitVersions(person);
-      const status = registeredFileUrl(original?.file) && registeredFileUrl(current?.file)
-        ? current.acceptance
-        : 'unavailable';
-      if (status !== route.status) return false;
+      if (portraitState(person) !== route.status) return false;
     }
-    const terms = [person.name, person.folderName, personLabel(person)].join(' ').normalize('NFKC').toLowerCase();
+    const terms = [person.name, person.folderName, personLabel(person), ...(person.sourceActorIndices || [])].join(' ').normalize('NFKC').toLowerCase();
     return terms.includes(query);
   });
 }
@@ -97,6 +101,10 @@ function portraitPane(person, version, title, { detail = false, eager = false } 
 }
 
 function portraitPair(person, original, selected, isCurrent, options) {
+  if (!person.currentVersionKey) {
+    return `<div class="portrait-pair portrait-pair-single">${portraitPane(person, selected || original,
+      selected && selected !== original ? selected.label : '원작', options)}</div>`;
+  }
   return `<div class="portrait-pair">
     ${portraitPane(person, original, '원작', options)}
     ${portraitPane(person, selected, isCurrent ? '최신 검토본' : '이전 버전', options)}
@@ -106,9 +114,7 @@ function portraitPair(person, original, selected, isCurrent, options) {
 function portraitCard(person, route, heroes) {
   const { original, current } = portraitVersions(person);
   const historyCount = person.versions.filter(row => row !== original && row !== current).length;
-  const state = registeredFileUrl(original?.file) && registeredFileUrl(current?.file)
-    ? statusLabel(current)
-    : acceptance.unavailable;
+  const state = acceptance[portraitState(person)] || statusLabel(current);
   const href = portraitHref({ ...route, person: person.id, version: '' });
   return `<li class="portrait-card">
     <div class="portrait-card-head">
@@ -117,8 +123,8 @@ function portraitCard(person, route, heroes) {
     </div>
     ${portraitPair(person, original, current, true)}
     <div class="portrait-card-foot">
-      ${historyCount ? `<span>이력 ${historyCount}개</span>` : ''}
-      <a class="portrait-link" data-person="${escape(person.id)}" href="${escape(href)}" aria-label="${escape(person.name)} 비교 상세">비교 상세 <span aria-hidden="true">↗</span></a>
+      ${historyCount ? `<span>관련 이미지 ${historyCount}개</span>` : ''}
+      <a class="portrait-link" data-person="${escape(person.id)}" href="${escape(href)}" aria-label="${escape(person.name)} 원화 상세">원화 상세 <span aria-hidden="true">↗</span></a>
     </div>
   </li>`;
 }
@@ -150,7 +156,7 @@ export function createPortraitBrowser() {
       ${partial}
       <form class="portrait-filters" aria-label="원화 비교 검색 및 필터">
         <label class="portrait-search">인물 검색 <input name="q" type="search" maxlength="100" placeholder="이름 또는 번호" autocomplete="off"></label>
-        <label>인물 구분 <select name="group"><option value="">모든 인물</option><option value="protagonists">주인공</option><option value="companions">동료</option></select></label>
+        <label>인물 구분 <select name="group"><option value="">모든 인물</option>${Object.entries(groups).map(([key, label]) => `<option value="${key}">${label}</option>`).join('')}</select></label>
         <label>최신 원화 상태 <select name="status"><option value="">모든 상태</option>${filterStates.map(state => `<option value="${state}">${acceptance[state]}</option>`).join('')}</select></label>
       </form>
       <div class="portrait-list-summary">
@@ -170,9 +176,10 @@ export function createPortraitBrowser() {
 
     function paint(filters) {
       const matches = filterPortraits(archive.people, filters);
+      const grouped = Object.groupBy(matches, person => person.group);
       root.querySelector('.portrait-results').textContent = `${matches.length}명${matches.length !== archive.people.length ? ` / 전체 ${archive.people.length}명` : ''}`;
       list.innerHTML = matches.length ? Object.entries(groups).map(([key, name]) => {
-        const people = matches.filter(person => person.group === key);
+        const people = grouped[key] || [];
         return people.length ? `<section class="portrait-group" aria-labelledby="portraits-${key}">
           <h3 id="portraits-${key}">${name} <span>${people.length}명</span></h3>
           <ul class="portrait-grid" role="list">${people.map(person => portraitCard(person, filters, heroes)).join('')}</ul>
@@ -234,8 +241,8 @@ export function createPortraitBrowser() {
     const { original, current, selected } = portraitVersions(person, route.version);
     const samePerson = previous?.section === 'portraits' && previous.person === person.id;
     const isCurrent = !selected || selected === current;
-    const versions = [...person.versions.filter(row => row === current),
-      ...person.versions.filter(row => row !== current && row !== original)];
+    const versions = current ? [...person.versions.filter(row => row === current),
+      ...person.versions.filter(row => row !== current && row !== original)] : person.versions;
     const options = versions.map(row => {
       const title = row === current ? '최신 검토본' : row.label;
       return `<option value="${escape(row.key)}"${row === selected ? ' selected' : ''}>${escape(title)} · ${escape(statusLabel(row))}</option>`;
@@ -246,11 +253,12 @@ export function createPortraitBrowser() {
       <div class="portrait-detail-head">${backLink}</div>
       <div class="portrait-person-head"><p class="portrait-meta">${escape(personLabel(person))}</p><h1 id="portrait-person" tabindex="-1">${escape(person.name)}</h1>${fixedCompanionLabel(person, heroes)}</div>
       <div class="portrait-detail-controls">
-        ${options ? `<label for="portrait-version">비교할 버전<select id="portrait-version">${options}</select></label>` : ''}
-        ${zoomable ? '<button class="portrait-zoom-open" type="button">비교 이미지 크게 보기</button>' : ''}
+        ${options ? `<label for="portrait-version">${current ? '비교할 버전' : '원작 이미지'}<select id="portrait-version">${options}</select></label>` : ''}
+        ${zoomable ? '<button class="portrait-zoom-open" type="button">원화 크게 보기</button>' : ''}
       </div>
       ${route.version && route.version !== selected?.key ? '<p class="portrait-notice" role="status">요청한 이력을 찾을 수 없습니다.</p>' : ''}
       ${pair}
+      ${!person.currentVersionKey ? '<p class="portrait-notice">원작 자료입니다. 새 원화가 연결되면 비교해서 볼 수 있습니다.</p>' : ''}
       ${portraitNote(person, selected, current)}
       ${zoomable ? '<dialog class="portrait-zoom" aria-labelledby="portrait-zoom-heading"></dialog>' : ''}
     </article>`;

@@ -9,6 +9,23 @@ const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
 const {filterPortraits,portraitVersions}=await import('./web/dk4-portraits.js');
 
+test('all NPC groups retain deep links, faction search and original-only state',()=>{
+  const file={id:'a'.repeat(24)};
+  const original={key:'original',file,acceptance:'reference'};
+  const people=[
+    {id:'enemy',group:'enemies',name:'Enemy',faction:'Merchant Fleet',actorIndex:67,sourceActorIndices:[67,25],originalVersionKey:'original',currentVersionKey:null,versions:[original]},
+    {id:'npc',group:'npcs',name:'NPC',actorIndex:90,originalVersionKey:'original',currentVersionKey:null,versions:[original]},
+    {id:'unknown',group:'others',name:'미확정',actorIndex:211,originalVersionKey:'original',currentVersionKey:null,versions:[{...original,file:null}]},
+  ];
+  for(const group of ['npcs','enemies','others'])assert.equal(gameRoute('#game=dk4&section=portraits&group='+group).group,group);
+  assert.equal(gameRoute('#game=dk4&section=portraits&status=original_only').status,'original_only');
+  assert.deepEqual(filterPortraits(people,{status:'original_only'}).map(p=>p.id),['enemy','npc']);
+  assert.deepEqual(filterPortraits(people,{group:'enemies',q:'Merchant Fleet'}).map(p=>p.id),['enemy']);
+  assert.deepEqual(filterPortraits(people,{q:'25'}).map(p=>p.id),['enemy']);
+  assert.deepEqual(filterPortraits(people,{status:'unavailable'}).map(p=>p.id),['unknown']);
+  assert.equal(portraitVersions(people[0]).selected,original);
+});
+
 test('game routes keep existing Arcturus deep links and bound DK4 sections',()=>{
   assert.deepEqual(gameRoute('#collection=remake&category=crafted&item=original-id'),{game:'arcturus',section:'guides',guide:''});
   assert.deepEqual(gameRoute('#game=dk4&guide=raphael'),{game:'dk4',section:'guides',guide:'raphael'});

@@ -161,3 +161,4 @@
   .portrait-zoom > .portrait-pair { grid-template-columns: minmax(0, 1fr); }
   .portrait-zoom .portrait-media { aspect-ratio: 4 / 5; height: auto; max-height: 62dvh; }
 }
+.portrait-pair.portrait-pair-single { grid-template-columns: minmax(0, 1fr); }
