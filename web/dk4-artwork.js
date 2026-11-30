@@ -7,16 +7,19 @@ export const artworkSections = {
 const states = { unregistered: '미등록', pending_user_review: '검토 대기', historical_concept: '이전 시안', unavailable: '파일 확인 필요' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const pageSize = 36;
+const shipViews = { exterior: '외형', interior: '내부' };
 
 export function artworkRoute(params) {
   return { q: (params.get('q') || '').slice(0, 100), group: (params.get('group') || '').slice(0, 100),
     status: Object.hasOwn(states, params.get('status')) ? params.get('status') : '',
     page: Math.min(1000, Math.max(1, Number.parseInt(params.get('page'), 10) || 1)),
-    item: params.get('item') || '', version: params.get('version') || '' };
+    item: params.get('item') || '', version: params.get('version') || '',
+    ...(params.get('section') === 'ships' && Object.hasOwn(shipViews, params.get('view')) ? { view: params.get('view') } : {}) };
 }
 
 export function artworkHref(route) {
   const params = new URLSearchParams({ game: 'dk4', section: route.section });
+  if (route.section === 'ships' && Object.hasOwn(shipViews, route.view)) params.set('view', route.view);
   for (const key of ['q', 'group', 'status', 'page', 'item', 'version']) {
     if (route[key] && !(key === 'page' && route[key] === 1)) params.set(key, route[key]);
   }
@@ -30,10 +33,20 @@ export function artworkState(item) {
   return current ? current.acceptance : 'unregistered';
 }
 
+export function artworkView(route, items = []) {
+  if (route.section !== 'ships') return '';
+  if (Object.hasOwn(shipViews, route.view)) return route.view;
+  const group = items.find(item => item.id === route.item)?.group || route.group;
+  return group === 'DeckShip' ? 'interior' : 'exterior';
+}
+
 export function filterArtwork(items, route) {
   const query = (route.q || '').trim().normalize('NFKC').toLowerCase();
-  return items.filter(item => (!route.group || item.group === route.group) && (!route.status || artworkState(item) === route.status) &&
+  const view = artworkView(route, items);
+  const matches = items.filter(item => (!view || (item.group === 'DeckShip') === (view === 'interior')) &&
+    (!route.group || item.group === route.group) && (!route.status || artworkState(item) === route.status) &&
     [item.name, item.group, item.number, ...item.versions.map(v => v.file?.name || v.label)].join(' ').normalize('NFKC').toLowerCase().includes(query));
+  return view === 'exterior' ? matches.sort((a, b) => Number(b.group === 'StlShip') - Number(a.group === 'StlShip')) : matches;
 }
 
 function pane(item, version, title, detail) {
@@ -56,9 +69,11 @@ export function artworkPair(item, key = '', detail = false) {
 export function createArtworkBrowser() {
   let remembered;
   function list(root, archive, route, previous, hadFocus) {
-    const groupNames = [...new Set(archive.items.map(i => i.group))];
+    const items = filterArtwork(archive.items, { section: route.section, view: route.view });
+    const groupNames = [...new Set(items.map(i => i.group))];
     root.innerHTML = `<section class="artwork-browser"><div class="portrait-list-head"><p class="portrait-meta">대항해시대4</p><h1 id="artwork-title" tabindex="-1">${escape(archive.title)}</h1>
       <p class="portrait-meta">원작을 고르고 새 원화와 비교하세요. 빈칸은 미등록입니다.</p></div>
+      ${route.section === 'ships' ? '<nav class="artwork-ship-tabs" aria-label="선박 보기"></nav>' : ''}
       ${archive.state === 'partial' ? '<p class="portrait-notice" role="status">일부 원화 파일의 연결을 확인해야 합니다.</p>' : ''}
       <search><form class="portrait-filters" aria-label="원화 검색 및 필터"><label class="portrait-search">자료 검색<input name="q" type="search" maxlength="100" placeholder="이름·번호·파일명"></label>
       <label>자료 구분<select name="group"><option value="">모든 자료</option>${groupNames.map(g => `<option>${escape(g)}</option>`).join('')}</select></label>
@@ -69,17 +84,22 @@ export function createArtworkBrowser() {
     form.elements.q.value = route.q; form.elements.group.value = route.group; form.elements.status.value = route.status;
     const grid = root.querySelector('.artwork-grid');
     function paint(filters) {
-      const matches = filterArtwork(archive.items, filters);
+      const matches = filterArtwork(items, filters);
       const pages = Math.max(1, Math.ceil(matches.length / pageSize));
       const page = Math.min(filters.page, pages);
       filters = { ...filters, page };
-      root.querySelector('.portrait-results').textContent = `${matches.length}개 / 전체 ${archive.items.length}개 · ${page}/${pages}페이지`;
+      root.querySelector('.portrait-results').textContent = `${matches.length}개 / ${route.view ? shipViews[route.view] + ' ' : ''}전체 ${items.length}개 · ${page}/${pages}페이지`;
+      if (route.section === 'ships') root.querySelector('.artwork-ship-tabs').innerHTML = Object.entries(shipViews).map(([view, label]) => {
+        const count = filterArtwork(archive.items, { section: 'ships', view }).length;
+        const href = artworkHref({ ...filters, view, group: '', page: 1, item: '', version: '' });
+        return `<a href="${escape(href)}"${view === route.view ? ' aria-current="page"' : ''}>${label}<span>${count}</span></a>`;
+      }).join('');
       grid.innerHTML = matches.slice((page - 1) * pageSize, page * pageSize).map(item => `<li class="portrait-card artwork-card"><div class="portrait-card-head"><div><p>${escape(item.sourceLabel || item.group)}</p><h2>${escape(item.name)}</h2></div><div class="artwork-card-badges">${item.shipSize ? `<span class="ship-size-pill">${escape(item.shipSize)}</span>` : ''}<span class="portrait-status">${escape(states[artworkState(item)] || '기록 확인 필요')}</span></div></div>
         ${artworkPair(item)}<div class="portrait-card-foot"><span>${item.versions.length}개 이미지</span><a class="portrait-link" data-artwork="${escape(item.id)}" href="${escape(artworkHref({ ...filters, item: item.id }))}">원화 상세 ↗</a></div></li>`).join('') || '<li class="portrait-notice">조건에 맞는 자료가 없습니다.</li>';
       root.querySelector('.artwork-pages').innerHTML = `${page > 1 ? `<a href="${escape(artworkHref({ ...filters, page: page - 1 }))}">← 이전</a>` : ''}<span>${page} / ${pages}</span>${page < pages ? `<a href="${escape(artworkHref({ ...filters, page: page + 1 }))}">다음 →</a>` : ''}`;
     }
     function filters() {
-      const next = { section: route.section, q: form.elements.q.value, group: form.elements.group.value, status: form.elements.status.value, page: 1 };
+      const next = { section: route.section, view: route.view, q: form.elements.q.value, group: form.elements.group.value, status: form.elements.status.value, page: 1 };
       history.replaceState(history.state, '', artworkHref(next)); paint(next);
     }
     form.addEventListener('submit', e => e.preventDefault());
@@ -101,13 +121,16 @@ export function createArtworkBrowser() {
         const link = [...grid.querySelectorAll('[data-artwork]')].find(a => a.dataset.artwork === saved.item);
         (link || root.querySelector('h1')).focus({ preventScroll: true }); window.scrollTo(0, saved.y);
       });
-    } else if (hadFocus) root.querySelector('h1').focus();
+    } else if (hadFocus) {
+      const switchedView = route.section === 'ships' && previous?.section === 'ships' && !previous.item && previous.view !== route.view;
+      (switchedView ? root.querySelector('.artwork-ship-tabs [aria-current]') : root.querySelector('h1')).focus();
+    }
   }
 
   function detail(root, archive, route, previous, hadFocus) {
     const item = archive.items.find(i => i.id === route.item);
     const back = artworkHref({ ...route, item: '', version: '' });
-    const backLink = `<a class="portrait-link" href="${escape(back)}">← ${escape(archive.title)} 목록</a>`;
+    const backLink = `<a class="portrait-link" href="${escape(back)}">← ${escape(archive.title)}${route.view ? ' ' + shipViews[route.view] : ''} 목록</a>`;
     if (!item) { root.innerHTML = `<h1>자료를 찾을 수 없습니다</h1>${backLink}`; return; }
     const selected = item.versions.find(v => v.key === route.version) || item.versions.find(v => v.key === item.currentVersionKey) || item.versions.find(v => v.key === item.originalVersionKey);
     root.innerHTML = `<article class="artwork-detail"><div>${backLink}</div><div class="portrait-person-head"><p class="portrait-meta">${escape(item.sourceLabel || item.group)}</p><h1 id="artwork-title" tabindex="-1">${escape(item.name)}</h1></div>
@@ -136,6 +159,10 @@ export function createArtworkBrowser() {
     if (hadFocus) (sameItem ? select : root.querySelector('h1')).focus({ preventScroll: sameItem });
   }
   return { show(root, archive, route, previous, hadFocus) {
+    if (route.section === 'ships' && !route.view) {
+      route = { ...route, view: artworkView(route, archive.items) };
+      history.replaceState(history.state, '', artworkHref(route));
+    }
     root.classList.add('dk4-artwork');
     root.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) { e.target.hidden = true; e.target.nextElementSibling.hidden = false; } }, true);
     if (route.item) detail(root, archive, route, previous, hadFocus); else list(root, archive, route, previous, hadFocus);

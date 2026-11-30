@@ -8,7 +8,7 @@ globalThis.document={querySelector:()=>element(),createElement:element,querySele
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
 const {filterPortraits,portraitVersions,portraitPair}=await import('./web/dk4-portraits.js');
-const {artworkHref,filterArtwork,artworkPair}=await import('./web/dk4-artwork.js');
+const {artworkHref,artworkView,filterArtwork,artworkPair}=await import('./web/dk4-artwork.js');
 const {annoHref,filterAnno}=await import('./web/dk4-anno.js');
 const {filterFleet}=await import('./web/uncharted-chronicles.js');
 
@@ -73,6 +73,46 @@ test('artwork category routes preserve filtering, page, item and version on relo
   assert.equal(gameRoute('#game=dk4&section=cities&page=-5').page,1);
   assert.equal(gameRoute('#game=dk4&section=cities&page=999999').page,1000);
   assert.equal(gameRoute('#game=dk4&section=cities&status=unknown').status,'');
+});
+
+test('ship views partition every source without hiding names or size metadata',()=>{
+  const items=[
+    {id:'deck',group:'DeckShip',name:'갈레온',shipSize:'대형',versions:[]},
+    {id:'gun',group:'Gun',name:'함포',versions:[]},
+    {id:'sprite',group:'ship',name:'스프라이트',versions:[]},
+    {id:'hull',group:'StlShip',name:'갈레온',shipSize:'대형',versions:[]},
+  ];
+  const exterior=filterArtwork(items,{section:'ships',view:'exterior'});
+  const interior=filterArtwork(items,{section:'ships',view:'interior'});
+  assert.deepEqual(exterior.map(i=>i.id),['hull','gun','sprite']);
+  assert.deepEqual(interior.map(i=>i.id),['deck']);
+  assert.equal(new Set([...exterior,...interior]).size,items.length);
+  assert.deepEqual(items.map(i=>i.id),['deck','gun','sprite','hull']);
+  assert.equal(exterior[0].shipSize,'대형');
+  assert.deepEqual(filterArtwork(items,{section:'ships',view:'interior',q:'갈레온',status:'unregistered'}),interior);
+  assert.deepEqual(filterArtwork(items,{section:'ships',view:'exterior',group:'Gun'}),[items[1]]);
+  assert.deepEqual(filterArtwork(items,{section:'ships',view:'interior',q:'함포'}),[]);
+});
+
+test('ship view persists through detail, version, pagination and return routes',()=>{
+  for(const view of ['exterior','interior']) {
+    const filters={section:'ships',view,q:'소형 & 범선',group:view==='interior'?'DeckShip':'StlShip',status:'unregistered',page:2};
+    const detail=gameRoute(artworkHref({...filters,item:'ship-one',version:'original'}));
+    assert.deepEqual(detail,{game:'dk4',...filters,item:'ship-one',version:'original'});
+    const back=gameRoute(artworkHref({...detail,item:'',version:''}));
+    assert.deepEqual(back,{game:'dk4',...filters,item:'',version:''});
+  }
+  assert.equal(gameRoute('#game=dk4&section=cities&view=interior').view,undefined);
+  assert.doesNotMatch(artworkHref({section:'cities',view:'interior'}),/view=/);
+});
+
+test('old ship links resolve to the correct view and invalid views use exterior',()=>{
+  const items=[{id:'old-deck',group:'DeckShip'}];
+  assert.equal(artworkView(gameRoute('#game=dk4&section=ships')), 'exterior');
+  assert.equal(artworkView(gameRoute('#game=dk4&section=ships&view=invalid')), 'exterior');
+  assert.equal(artworkView(gameRoute('#game=dk4&section=ships&group=DeckShip')), 'interior');
+  assert.equal(artworkView(gameRoute('#game=dk4&section=ships&item=old-deck'),items), 'interior');
+  assert.equal(artworkView({section:'cities',group:'DeckShip'}), '');
 });
 
 test('artwork comparison separates missing registration from broken files and original variants',()=>{

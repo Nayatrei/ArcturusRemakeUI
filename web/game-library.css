@@ -165,6 +165,10 @@
 .portrait-unregistered { border: 1px dashed var(--line); }
 .portrait-unregistered .portrait-missing { font-size: 14px; }
 #game-categories { min-height: 0; overflow-y: auto; }
+.artwork-ship-tabs { display: flex; flex-direction: row; gap: 24px; overflow-x: auto; margin-block: 16px; border-bottom: 1px solid var(--line); }
+.artwork-ship-tabs a { display: inline-flex; align-items: center; flex: none; gap: 8px; padding: 12px 4px; border-bottom: 3px solid transparent; font-size: 18px; }
+.artwork-ship-tabs a[aria-current="page"] { color: var(--gold); border-bottom-color: currentColor; }
+.artwork-ship-tabs span { color: var(--muted); font-size: 13px; }
 .artwork-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
 .artwork-card h2 { margin: 4px 0 0; font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
 .artwork-card-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
