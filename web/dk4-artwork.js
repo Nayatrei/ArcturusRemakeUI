@@ -45,8 +45,9 @@ export function filterArtwork(items, route) {
   const view = artworkView(route, items);
   const matches = items.filter(item => (!view || (item.group === 'DeckShip') === (view === 'interior')) &&
     (!route.group || item.group === route.group) && (!route.status || artworkState(item) === route.status) &&
-    [item.name, item.group, item.number, ...item.versions.map(v => v.file?.name || v.label)].join(' ').normalize('NFKC').toLowerCase().includes(query));
-  return view === 'exterior' ? matches.sort((a, b) => Number(b.group === 'StlShip') - Number(a.group === 'StlShip')) : matches;
+    [item.name, item.group, item.number, item.sourceLabel, ...item.versions.map(v => v.file?.name || v.label)].join(' ').normalize('NFKC').toLowerCase().includes(query));
+  return view === 'exterior' ? matches.sort((a, b) => Number(b.group === 'StlShip') - Number(a.group === 'StlShip') ||
+    (a.group === 'StlShip' && b.group === 'StlShip' ? String(a.number).localeCompare(String(b.number), 'en', { numeric: true }) : 0)) : matches;
 }
 
 function pane(item, version, title, detail) {
@@ -62,6 +63,7 @@ export function artworkPair(item, key = '', detail = false) {
   const requested = item.versions.find(v => v.key === key);
   const source = requested?.acceptance === 'reference' ? requested : original;
   const target = requested && requested.acceptance !== 'reference' ? requested : current;
+  if (item.originalGameCounterpart === false) return `<div class="artwork-pair artwork-single">${target ? pane(item, target, '새 원화', detail) : unregisteredPane()}</div>`;
   return `<div class="artwork-pair">${source ? pane(item, source, '원작', detail) : unregisteredPane('원작', '원작 연결 미확인')}
     ${target ? pane(item, target, target.acceptance === 'historical_concept' ? '이전 시안' : '새 원화', detail) : unregisteredPane()}</div>`;
 }
