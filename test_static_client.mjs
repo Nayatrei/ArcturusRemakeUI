@@ -9,6 +9,27 @@ const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
 const {filterPortraits,portraitVersions,portraitPair}=await import('./web/dk4-portraits.js');
 const {artworkHref,filterArtwork,artworkPair}=await import('./web/dk4-artwork.js');
+const {annoHref,filterAnno}=await import('./web/dk4-anno.js');
+
+test('Anno routes preserve source, filter, page and detail without taking over artwork routes',()=>{
+  for(const anno of ['117','1800']) {
+    const route={anno,q:'나무 & fir',group:'trees',page:4,item:'trees_abc'};
+    assert.deepEqual(gameRoute(annoHref(route)),{game:'dk4',section:'anno',...route});
+  }
+  assert.equal(gameRoute('#game=dk4&section=anno&anno=unknown').anno,'117');
+  assert.equal(gameRoute('#game=dk4&section=anno&page=-3').page,1);
+  assert.equal(gameRoute('#game=dk4&section=anno&page=99999').page,1000);
+  assert.equal(gameRoute('#game=dk4&section=ships').section,'ships');
+});
+
+test('Anno source names, categories and paths remain searchable with explicit empty results',()=>{
+  const items=[{id:'tree',name:'Fir_02',group:'trees',groupName:'나무',sourcePath:'data/forest/fir.cfg'},
+    {id:'rock',name:'Cliff',group:'rocks',groupName:'돌·바위',sourcePath:'data/terrain/cliff.cfg'}];
+  assert.deepEqual(filterAnno(items,{q:'FIR',group:'trees'}),[items[0]]);
+  assert.deepEqual(filterAnno(items,{q:'바위'}),[items[1]]);
+  assert.deepEqual(filterAnno(items,{q:'data/forest'}),[items[0]]);
+  assert.deepEqual(filterAnno(items,{q:'fir',group:'rocks'}),[]);
+});
 
 test('unregistered NPCs show an explicit empty remake pane, never a duplicate original',()=>{
   const original={key:'original',acceptance:'reference',file:{id:'a'.repeat(24)},width:4,height:8};
