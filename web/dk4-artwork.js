@@ -74,7 +74,7 @@ export function createArtworkBrowser() {
       const page = Math.min(filters.page, pages);
       filters = { ...filters, page };
       root.querySelector('.portrait-results').textContent = `${matches.length}개 / 전체 ${archive.items.length}개 · ${page}/${pages}페이지`;
-      grid.innerHTML = matches.slice((page - 1) * pageSize, page * pageSize).map(item => `<li class="portrait-card artwork-card"><div class="portrait-card-head"><div><p>${escape(item.group)}</p><h2>${escape(item.name)}</h2></div><span class="portrait-status">${escape(states[artworkState(item)] || '기록 확인 필요')}</span></div>
+      grid.innerHTML = matches.slice((page - 1) * pageSize, page * pageSize).map(item => `<li class="portrait-card artwork-card"><div class="portrait-card-head"><div><p>${escape(item.sourceLabel || item.group)}</p><h2>${escape(item.name)}</h2></div><span class="portrait-status">${escape(states[artworkState(item)] || '기록 확인 필요')}</span></div>
         ${artworkPair(item)}<div class="portrait-card-foot"><span>${item.versions.length}개 이미지</span><a class="portrait-link" data-artwork="${escape(item.id)}" href="${escape(artworkHref({ ...filters, item: item.id }))}">원화 상세 ↗</a></div></li>`).join('') || '<li class="portrait-notice">조건에 맞는 자료가 없습니다.</li>';
       root.querySelector('.artwork-pages').innerHTML = `${page > 1 ? `<a href="${escape(artworkHref({ ...filters, page: page - 1 }))}">← 이전</a>` : ''}<span>${page} / ${pages}</span>${page < pages ? `<a href="${escape(artworkHref({ ...filters, page: page + 1 }))}">다음 →</a>` : ''}`;
     }
@@ -110,7 +110,7 @@ export function createArtworkBrowser() {
     const backLink = `<a class="portrait-link" href="${escape(back)}">← ${escape(archive.title)} 목록</a>`;
     if (!item) { root.innerHTML = `<h1>자료를 찾을 수 없습니다</h1>${backLink}`; return; }
     const selected = item.versions.find(v => v.key === route.version) || item.versions.find(v => v.key === item.currentVersionKey) || item.versions.find(v => v.key === item.originalVersionKey);
-    root.innerHTML = `<article class="artwork-detail"><div>${backLink}</div><div class="portrait-person-head"><p class="portrait-meta">${escape(item.group)}</p><h1 id="artwork-title" tabindex="-1">${escape(item.name)}</h1></div>
+    root.innerHTML = `<article class="artwork-detail"><div>${backLink}</div><div class="portrait-person-head"><p class="portrait-meta">${escape(item.sourceLabel || item.group)}</p><h1 id="artwork-title" tabindex="-1">${escape(item.name)}</h1></div>
       <div class="portrait-detail-controls"><label>원화·크기·이력 선택<select name="version">${item.versions.map(v => `<option value="${escape(v.key)}"${v === selected ? ' selected' : ''}>${escape(v.label)} · ${escape(v.acceptance === 'reference' ? '원작' : states[v.acceptance] || '기록 확인 필요')}</option>`).join('')}</select></label><button class="portrait-zoom-open" type="button">크게 보기</button></div>
       ${route.version && route.version !== selected?.key ? '<p class="portrait-notice" role="status">요청한 이미지 이력을 찾을 수 없습니다.</p>' : ''}
       ${artworkPair(item, selected?.key, true)}${item.note ? `<p class="portrait-notice">${escape(item.note)}</p>` : ''}
