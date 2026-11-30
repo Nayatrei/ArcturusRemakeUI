@@ -4,12 +4,17 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&a
 const pageSize = 24;
 export function annoRoute(params) {
   return { anno: params.get('anno') === '1800' ? '1800' : '117', q: (params.get('q') || '').slice(0, 100),
+    ...(['vision', 'fleet', 'gdd'].includes(params.get('view')) ? { view: params.get('view'), ship: /^\d{3}$/.test(params.get('ship')) ? params.get('ship') : '', chapter: /^\d{1,2}$/.test(params.get('chapter')) ? params.get('chapter') : '' } : {}),
     group: params.get('group') || '', page: Math.min(1000, Math.max(1, Number.parseInt(params.get('page'), 10) || 1)), item: params.get('item') || '' };
 }
 export function annoHref(route = {}) {
   const params = new URLSearchParams({ game: 'dk4', section: 'anno', anno: route.anno === '1800' ? '1800' : '117' });
-  for (const key of ['q', 'group', 'page', 'item']) if (route[key] && !(key === 'page' && route[key] === 1)) params.set(key, route[key]);
+  for (const key of ['view', 'ship', 'chapter', 'q', 'group', 'page', 'item']) if (route[key] && !(key === 'page' && route[key] === 1)) params.set(key, route[key]);
   return '#' + params;
+}
+export function annoNavigation(route) {
+  const views = [['vision', '완성작 비전'], ['fleet', '35종 함선 비교'], ['gdd', '상세 GDD']];
+  return `<nav class="anno-sources" aria-label="Uncharted Chronicles 기획과 Anno 자료">${views.map(([view, label]) => `<a href="${annoHref({ view })}"${route.view === view ? ' aria-current="page"' : ''}>${label}</a>`).join('')}${['117', '1800'].map(source => `<a href="${annoHref({ anno: source })}"${!route.view && route.anno === source ? ' aria-current="page"' : ''}>Anno ${source} 자료</a>`).join('')}</nav>`;
 }
 export function filterAnno(items, route) {
   const q = (route.q || '').trim().toLocaleLowerCase();
@@ -24,7 +29,7 @@ export function createAnnoBrowser() {
   function stop() { generation++; viewer?.clear(); viewer = null; }
   function heading(archive, route) {
     return `<header class="anno-heading"><p class="portrait-meta">대항해시대4 · 제작 참고 자료</p><h1 id="anno-title" tabindex="-1">Anno</h1>
-      <nav class="anno-sources" aria-label="Anno 게임 선택">${['117', '1800'].map(source => `<a href="${annoHref({ anno: source })}"${route.anno === source ? ' aria-current="page"' : ''}>Anno ${source}</a>`).join('')}</nav>
+      ${annoNavigation(route)}
       <p>${escape(archive.title)}의 ${archive.count.toLocaleString()}개 비교 자료입니다. 스킨·부품·수정판을 포함하며 서로 다른 선종이나 건물 수와는 다릅니다.</p>
       <p class="anno-scope">정적 레퍼런스 · 원작 애니메이션과 특수 셰이더는 재현하지 않았습니다.</p></header>`;
   }

@@ -10,6 +10,29 @@ const {gameRoute}=await import('./web/game-library.js');
 const {filterPortraits,portraitVersions,portraitPair}=await import('./web/dk4-portraits.js');
 const {artworkHref,filterArtwork,artworkPair}=await import('./web/dk4-artwork.js');
 const {annoHref,filterAnno}=await import('./web/dk4-anno.js');
+const {filterFleet}=await import('./web/uncharted-chronicles.js');
+
+test('Chronicles deep links retain ship IDs, GDD chapters and source archives',()=>{
+  for(const view of ['vision','fleet','gdd']) {
+    const route=gameRoute(annoHref({view,ship:'038',chapter:'0',q:'소형 & 범선',group:'서양 범선'}));
+    assert.equal(route.view,view);assert.equal(route.ship,'038');assert.equal(route.chapter,'0');
+    assert.equal(route.q,'소형 & 범선');assert.equal(route.group,'서양 범선');
+  }
+  assert.equal(gameRoute('#game=dk4&section=anno&view=fleet&ship=../../private&chapter=bad').ship,'');
+  assert.equal(gameRoute('#game=dk4&section=anno&view=unknown').view,undefined);
+  assert.equal(gameRoute(annoHref({anno:'1800',item:'ships_example'})).item,'ships_example');
+});
+
+test('fleet filters preserve same-name hulls and explicit absent versus role references',()=>{
+  const base={name:'소형범선',family:'서양 범선',role:'수송',skills:['보수','급선회'],references:{117:{label:'',fit:'none'},1800:{label:'기함',fit:'role'}}};
+  const ships=[{...base,id:'031'},{...base,id:'032'}];
+  assert.equal(filterFleet(ships,{q:'소형범선'}).length,2);
+  assert.deepEqual(filterFleet(ships,{ship:'032'}).map(s=>s.id),['032']);
+  assert.equal(filterFleet(ships,{q:'대응 없음'}).length,2);
+  assert.equal(filterFleet(ships,{q:'형태 근접'}).length,0);
+  assert.equal(filterFleet(ships,{q:'급선회',group:'서양 범선'}).length,2);
+  assert.equal(filterFleet(ships,{group:'노선·갤리'}).length,0);
+});
 
 test('Anno routes preserve source, filter, page and detail without taking over artwork routes',()=>{
   for(const anno of ['117','1800']) {
