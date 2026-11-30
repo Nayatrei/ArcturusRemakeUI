@@ -73,6 +73,7 @@ test('artwork category routes preserve filtering, page, item and version on relo
   assert.equal(gameRoute('#game=dk4&section=cities&page=-5').page,1);
   assert.equal(gameRoute('#game=dk4&section=cities&page=999999').page,1000);
   assert.equal(gameRoute('#game=dk4&section=cities&status=unknown').status,'');
+  assert.equal(gameRoute('#game=dk4&section=ships&status=user_selected').status,'user_selected');
 });
 
 test('ship views partition every source without hiding names or size metadata',()=>{
