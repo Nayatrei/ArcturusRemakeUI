@@ -95,6 +95,31 @@ test('ship views partition every source without hiding names or size metadata',(
   assert.deepEqual(filterArtwork(items,{section:'ships',view:'interior',q:'함포'}),[]);
 });
 
+test('additional ship artwork has one full-width pane without a fabricated original',()=>{
+  const version={key:'proposal',label:'EX-R01',acceptance:'pending_user_review',width:1536,height:1024,file:{id:'b'.repeat(24)}};
+  const item={name:'뗏목',originalGameCounterpart:false,originalVersionKey:null,currentVersionKey:'proposal',versions:[version]};
+  for(const detail of [false,true]) {
+    const html=artworkPair(item,'proposal',detail);
+    assert.equal((html.match(/<figure /g)||[]).length,1);
+    assert.equal((html.match(/<img /g)||[]).length,1);
+    assert.match(html,/artwork-single/);assert.match(html,/새 원화/);
+    assert.doesNotMatch(html,/원작|미등록/);
+  }
+  assert.match(artworkPair({...item,originalGameCounterpart:undefined}),/원작 연결 미확인/);
+});
+
+test('suffixed ship numbers stay beside their base ship on the first exterior page',()=>{
+  const ships=Array.from({length:40},(_,number)=>({id:`ship-${number}`,name:'Ship',group:'StlShip',number,versions:[]}));
+  const raft={id:'raft',name:'뗏목',group:'StlShip',number:'0000_B',sourceLabel:'StlShip #0000_B',versions:[]};
+  const input=[raft,...ships];
+  const result=filterArtwork(input,{section:'ships',view:'exterior'});
+  assert.deepEqual(result.slice(0,3).map(i=>i.id),['ship-0','raft','ship-1']);
+  assert.equal(result.slice(0,36).filter(i=>i.id==='raft').length,1);
+  assert.deepEqual(filterArtwork(input,{section:'ships',view:'exterior',q:'StlShip #0000_B'}),[raft]);
+  assert.equal(filterArtwork(input,{section:'ships',view:'interior'}).length,0);
+  assert.equal(input[0],raft);
+});
+
 test('ship view persists through detail, version, pagination and return routes',()=>{
   for(const view of ['exterior','interior']) {
     const filters={section:'ships',view,q:'소형 & 범선',group:view==='interior'?'DeckShip':'StlShip',status:'unregistered',page:2};
