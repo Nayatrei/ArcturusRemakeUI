@@ -167,6 +167,8 @@
 #game-categories { min-height: 0; overflow-y: auto; }
 .artwork-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
 .artwork-card h2 { margin: 4px 0 0; font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.artwork-card-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
+.ship-size-pill { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 48px; padding: 2px 10px; border: 1px solid var(--gold); border-radius: 999px; background: var(--bg); color: var(--gold); font-size: 12px; line-height: 20px; font-weight: 700; white-space: nowrap; }
 .artwork-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .artwork-pane { display: grid; grid-template-rows: auto 1fr; gap: 8px; margin: 0; min-width: 0; }
 .artwork-pane figcaption { display: grid; gap: 4px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
