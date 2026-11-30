@@ -4,7 +4,7 @@ import { unregisteredPane } from './dk4-portraits.js';
 export const artworkSections = {
   cities: '도시 원화', scenes: '배경·이벤트', ships: '선박', items: '아이템', interface: 'UI·지도',
 };
-const states = { unregistered: '미등록', pending_user_review: '검토 대기', historical_concept: '이전 시안', unavailable: '파일 확인 필요' };
+const states = { unregistered: '미등록', user_selected: '사용자 선택', pending_user_review: '검토 대기', historical_concept: '이전 시안', unavailable: '파일 확인 필요' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const pageSize = 36;
 const shipViews = { exterior: '외형', interior: '내부' };
