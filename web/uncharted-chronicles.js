@@ -128,7 +128,16 @@ export function createChroniclesBrowser() {
     if (current !== generation || !root.isConnected) return;
     root.insertAdjacentHTML('beforeend', `<div class="uc-actions"><p>기존 상세 GDD 정본 · 현재 작업 이후의 차별화 설계</p>${link(data.gdd.file, 'GDD 원문 열기')}</div><div class="uc-gdd-layout"><nav class="uc-toc" aria-label="GDD 목차"></nav><article class="uc-gdd"></article></div>`);
     const article = root.querySelector('.uc-gdd');
-    article.innerHTML = DOMPurify.sanitize(marked.parse(data.gdd.markdown), { FORBID_TAGS: ['style', 'iframe', 'form', 'input'] });
+    const content = DOMPurify.sanitize(marked.parse(data.gdd.markdown), { RETURN_DOM_FRAGMENT: true, FORBID_TAGS: ['style', 'iframe', 'form', 'input'] });
+    content.querySelectorAll('img').forEach(img => {
+      const registered = data.gdd.images?.find(row => row.file?.url === img.getAttribute('src'));
+      if (!registered || !fileUrl(registered.file)) { img.replaceWith(document.createTextNode(img.alt)); return; }
+      img.crossOrigin = 'anonymous'; img.loading = 'lazy'; img.decoding = 'async';
+      img.width = registered.width; img.height = registered.height;
+      img.src = fileUrl(registered.file);
+      img.addEventListener('error', () => img.replaceWith(document.createTextNode(`${img.alt} · 이미지를 불러오지 못했습니다.`)), { once: true });
+    });
+    article.replaceChildren(content);
     const title = article.querySelector('h1'); if (title) title.remove();
     const headings = [...article.querySelectorAll('h2')];
     root.querySelector('.uc-toc').innerHTML = '<p class="eyebrow">설계 목차</p><ol>'+headings.map((h, i) => { h.id = 'uc-chapter-'+i; h.tabIndex = -1; return `<li><a href="${annoHref({ view: 'gdd', chapter: String(i) })}"${Number(route.chapter) === i && route.chapter !== '' ? ' aria-current="location"' : ''}>${escape(h.textContent)}</a></li>`; }).join('')+'</ol>';
