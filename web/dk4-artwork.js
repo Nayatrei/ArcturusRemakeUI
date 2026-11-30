@@ -74,7 +74,7 @@ export function createArtworkBrowser() {
       const page = Math.min(filters.page, pages);
       filters = { ...filters, page };
       root.querySelector('.portrait-results').textContent = `${matches.length}개 / 전체 ${archive.items.length}개 · ${page}/${pages}페이지`;
-      grid.innerHTML = matches.slice((page - 1) * pageSize, page * pageSize).map(item => `<li class="portrait-card artwork-card"><div class="portrait-card-head"><div><p>${escape(item.sourceLabel || item.group)}</p><h2>${escape(item.name)}</h2></div><span class="portrait-status">${escape(states[artworkState(item)] || '기록 확인 필요')}</span></div>
+      grid.innerHTML = matches.slice((page - 1) * pageSize, page * pageSize).map(item => `<li class="portrait-card artwork-card"><div class="portrait-card-head"><div><p>${escape(item.sourceLabel || item.group)}</p><h2>${escape(item.name)}</h2></div><div class="artwork-card-badges">${item.shipSize ? `<span class="ship-size-pill">${escape(item.shipSize)}</span>` : ''}<span class="portrait-status">${escape(states[artworkState(item)] || '기록 확인 필요')}</span></div></div>
         ${artworkPair(item)}<div class="portrait-card-foot"><span>${item.versions.length}개 이미지</span><a class="portrait-link" data-artwork="${escape(item.id)}" href="${escape(artworkHref({ ...filters, item: item.id }))}">원화 상세 ↗</a></div></li>`).join('') || '<li class="portrait-notice">조건에 맞는 자료가 없습니다.</li>';
       root.querySelector('.artwork-pages').innerHTML = `${page > 1 ? `<a href="${escape(artworkHref({ ...filters, page: page - 1 }))}">← 이전</a>` : ''}<span>${page} / ${pages}</span>${page < pages ? `<a href="${escape(artworkHref({ ...filters, page: page + 1 }))}">다음 →</a>` : ''}`;
     }
