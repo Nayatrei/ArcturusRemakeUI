@@ -3,6 +3,7 @@ import { createPortraitBrowser, portraitRoute } from './dk4-portraits.js';
 import { createVoyageSkin } from './dk4-voyage.js';
 import { artworkSections, artworkRoute, createArtworkBrowser } from './dk4-artwork.js';
 import { annoRoute, createAnnoBrowser } from './dk4-anno.js';
+import { createChroniclesBrowser } from './uncharted-chronicles.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const routeUrl=(values={})=>'#'+new URLSearchParams({game:'dk4',...values});
@@ -21,11 +22,13 @@ export function createGameLibrary(root){
   const portraits=createPortraitBrowser();
   const artwork=createArtworkBrowser(),artworkCache=new Map();
   const anno=createAnnoBrowser(),annoCache=new Map();
+  const chronicles=createChroniclesBrowser();let chroniclesPending;
   const applyVoyageSkin=createVoyageSkin(document.body);
   function stop(){
     revision++;controller?.abort();controller=null;
     pdfReader?.destroy();pdfReader=null;
     anno.stop();
+    chronicles.stop();
   }
   function load(){
     return data?Promise.resolve(data):(pending??=readJson('/api/game/dk4'));
@@ -43,7 +46,7 @@ export function createGameLibrary(root){
   function resources(){
     return `<section class="game-resources"><h2>리메이크 제작 자료</h2><p>연결된 프로젝트의 추출 색인과 사용 안내입니다. 게임 구현·검증의 최신 내용은 담당 작업 채팅에서 확인하세요.</p><dl><dt>이미지</dt><dd>${Number(data.counts.images).toLocaleString()}개</dd><dt>오디오</dt><dd>${Number(data.counts.audio).toLocaleString()}개</dd><dt>Unity 프로젝트</dt><dd>${escape(data.project)}</dd><dt>원본 대응 자료</dt><dd>${escape(data.reference)}</dd></dl><ul class="resource-links" role="list">${data.resources.map(row=>`<li><h3>${escape(row.title)}</h3><p>${escape(row.description)}</p>${fileUrl(row.file)?`<a href="${escape(fileUrl(row.file))}" target="_blank" rel="noopener">원문 열기 ↗</a><p class="resource-path">${escape(row.file.path)}</p>`:'<p>현재 파일 연결을 확인할 수 없습니다.</p>'}</li>`).join('')}</ul><a class="game-action" href="${escape(data.thread)}">대항해시대4 에셋 추출과 유니티 구현 채팅 ↗</a></section>`;
   }
-  function refresh(){data=null;pending=null;artworkCache.clear();annoCache.clear();return show(gameRoute(location.hash));}
+  function refresh(){data=null;pending=null;artworkCache.clear();annoCache.clear();chroniclesPending=null;return show(gameRoute(location.hash));}
   async function show(next){
     const previous=route;
     const focused=root.contains(document.activeElement),restoreSelector=focused&&document.activeElement.id==='dk4-document';
@@ -51,6 +54,23 @@ export function createGameLibrary(root){
     if(!data)root.innerHTML=header()+'<div class="game-loading"><progress aria-label="대항해시대4 자료 불러오는 중"></progress></div>';
     try{
       if(next.section==='anno'){
+        if(next.view){
+          document.title='Uncharted Chronicles · '+({vision:'완성작 비전',fleet:'35종 함선 비교',gdd:'상세 GDD'}[next.view])+' · Remake';
+          root.innerHTML='<div class="game-loading"><progress aria-label="함선 기획 불러오는 중"></progress><p>Uncharted Chronicles의 기획과 비교 자료를 연결하고 있습니다.</p></div>';
+          chroniclesPending??=readJson('/api/game/dk4/chronicles',60000).catch(error=>{chroniclesPending=null;throw error;});
+          const design=await chroniclesPending;
+          if(current!==revision)return;
+          root.innerHTML='<div id="uncharted-chronicles"></div>';
+          if(previous?.view!==next.view||previous?.ship!==next.ship)window.scrollTo(0,0);
+          await chronicles.show(root.firstElementChild,design,next,previous,focused);
+          if(current!==revision)return;
+          const navigation=document.querySelector('#game-categories'),selected=navigation?.querySelector('[data-section="anno"]');
+          if(selected&&navigation.scrollWidth>navigation.clientWidth){
+            const linkBox=selected.getBoundingClientRect(),navBox=navigation.getBoundingClientRect();
+            navigation.scrollLeft+=linkBox.left-navBox.left-(navigation.clientWidth-linkBox.width)/2;
+          }
+          return;
+        }
         document.title='Anno '+next.anno+' · 대항해시대4 · Remake';
         root.innerHTML='<div class="game-loading"><progress aria-label="Anno 자료 불러오는 중"></progress><p>Anno 자료를 연결하고 있습니다.</p></div>';
         if(!annoCache.has(next.anno))annoCache.set(next.anno,readJson('/api/game/dk4/anno/'+next.anno,60000).catch(error=>{annoCache.delete(next.anno);throw error;}));
