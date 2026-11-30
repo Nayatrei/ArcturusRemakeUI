@@ -505,11 +505,19 @@ function showImages(images){
 }
 function showRemakeMedia(item){
   const pictures=item.images.length?item.images:[{...item.image,caption:'결과 이미지'}];
-  const views=[...(item.pair&&pictures.length>1?[{id:'pair',label:item.modelReviewRevision?'제작 원화 / 3D':'원작 / 리메이크'}]:[]),...pictures.map((f,i)=>({id:String(i),label:f.caption})),...(item.model?[{id:'3d',label:'3D 모델'}]:[])];
+  const videos=new Map((item.videos||[]).map((clip,i)=>['video-'+i,clip]));
+  const views=[...(item.pair&&pictures.length>1?[{id:'pair',label:item.modelReviewRevision?'제작 원화 / 3D':'원작 / 리메이크'}]:[]),...pictures.map((f,i)=>({id:String(i),label:f.caption})),...(item.model?[{id:'3d',label:'3D 모델'}]:[]),...Array.from(videos,([id,clip])=>({id,label:clip.caption}))];
   $('asset-views').hidden=views.length<2;$('asset-views').innerHTML=views.map(v=>`<button data-view="${v.id}" aria-pressed="false">${escape(v.label)}</button>`).join('');
   const change=async id=>{viewer.clear();$('viewer-controls').hidden=id!=='3d';$('full-image').hidden=id==='3d';$('preview-status').textContent='';
     $('asset-views').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===id)));
     if(id==='3d'){await viewer.load(item.model);$('preview-caption').textContent='드래그로 회전 · 휠로 확대';return;}
+    if(videos.has(id)){
+      const clip=videos.get(id),video=document.createElement('video');
+      video.controls=true;video.playsInline=true;video.preload='metadata';
+      video.width=800;video.height=450;video.setAttribute('aria-label',clip.caption);video.src=clip.url;
+      $('preview').replaceChildren(video);$('full-image').hidden=true;$('preview-caption').textContent=clip.caption;
+      return;
+    }
     const selected=id==='pair'?pictures.slice(0,2):[pictures[Number(id)]];showImages(selected);$('full-image').href=selected.at(-1).url;$('preview-caption').textContent=selected.map(x=>x.caption).join(' / ');
   };
   $('asset-views').querySelectorAll('button').forEach(b=>b.onclick=()=>change(b.dataset.view));change(views[0].id);
