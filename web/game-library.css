@@ -172,7 +172,8 @@
 .artwork-pane figcaption { display: grid; gap: 4px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 .artwork-pane figcaption span { color: var(--muted); }
 .artwork-media, .dk4-artwork .portrait-media { display: grid; place-items: center; aspect-ratio: 16 / 10; min-width: 0; overflow: hidden; background: var(--bg); border-radius: 4px; }
-.artwork-media img { width: 100%; height: 100%; object-fit: contain; }
+.artwork-media { position: relative; }
+.artwork-media img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
 .dk4-artwork .portrait-media::after { display: none; }
 .dk4-artwork .portrait-pane { grid-template-rows: auto 1fr; }
 .artwork-detail { display: grid; gap: 20px; }
