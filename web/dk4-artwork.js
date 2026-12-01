@@ -7,8 +7,8 @@ export const artworkSections = {
 const states = { unregistered: '미등록', user_selected: '사용자 선택', pending_user_review: '검토 대기', historical_concept: '이전 시안', unavailable: '파일 확인 필요' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const pageSize = 36;
-const shipViews = { exterior: '외형', interior: '내부', sprites: '스프라이트' };
-const shipItemView = item => item.group === 'DeckShip' ? 'interior' : item.group === 'StlShip' ? 'exterior' : 'sprites';
+const shipViews = { exterior: '외형', interior: '내부', sprites: '스프라이트', creatures: '해양괴수' };
+const shipItemView = item => item.group === '해양괴수' ? 'creatures' : item.group === 'DeckShip' ? 'interior' : item.group === 'StlShip' ? 'exterior' : 'sprites';
 
 export function artworkRoute(params) {
   return { q: (params.get('q') || '').slice(0, 100), group: (params.get('group') || '').slice(0, 100),
