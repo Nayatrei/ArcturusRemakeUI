@@ -184,6 +184,20 @@
 .dk4-artwork .portrait-media::after { display: none; }
 .dk4-artwork .portrait-pane { grid-template-rows: auto 1fr; }
 .artwork-detail { display: grid; gap: 20px; }
+.artwork-review-entry { margin-block-start: 8px; }
+.artwork-review-gallery { display: grid; gap: 12px; }
+.artwork-review-gallery h2 { margin: 0; font-size: 16px; line-height: 24px; }
+.artwork-review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.artwork-review-grid .artwork-pane { align-content: start; grid-template-rows: auto; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.artwork-review-grid .artwork-media { aspect-ratio: 16 / 9; }
+.artwork-review-grid .artwork-chosen { outline-offset: 0; }
+.artwork-review-applied { font-size: 12px; color: var(--muted); }
+.artwork-review-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.artwork-review-actions > :only-child { grid-column: 1 / -1; }
+.artwork-review-actions button { margin: 0; min-height: 44px; justify-content: center; text-align: center; }
+.artwork-review-history { border-block-start: 1px solid var(--line); }
+.artwork-review-history summary { align-content: center; min-height: 44px; cursor: pointer; }
+.artwork-review-history[open] summary { margin-bottom: 8px; }
 .artwork-detail > .artwork-pair { gap: 16px; }
 .artwork-detail .artwork-media, .artwork-detail .portrait-media { aspect-ratio: 16 / 10; }
 .artwork-files { padding: 16px; border: 1px solid var(--line); border-radius: 8px; }

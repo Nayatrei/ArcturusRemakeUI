@@ -11,18 +11,25 @@ export async function sourceArtwork(sourceId){
 }
 function paint(gallery,state,message='',busy=false){
   const row=gallery.previousElementSibling;
+  const review=gallery.hasAttribute('data-choice-review');
   const selected=state.selectionValid&&state.selection;
-  row.querySelector('[role="status"]').textContent=message||(state.error||(state.skipped?'진행 안 함 · 저장됨':!state.selection?'최종 원화 선택 대기':!state.selectionValid?'선택했던 원화가 변경됐습니다. 다시 확인해 주세요.':`최종 원화 ${state.selection.label} · 저장됨`));
+  const pending=review?'UI 시안 선택 대기':'최종 원화 선택 대기';
+  const saved=review?'사용자 선택':'최종 원화';
+  row.querySelector('[role="status"]').textContent=message||(state.error||(state.skipped?'진행 안 함 · 저장됨':!state.selection?pending:!state.selectionValid?'선택했던 원화가 변경됐습니다. 다시 확인해 주세요.':`${saved} ${state.selection.label} · 저장됨`));
   gallery.setAttribute('aria-busy',String(busy));
   for(const button of gallery.querySelectorAll('[data-choice-image]')){
     const option=state.options.find(x=>x.imageId===button.dataset.choiceImage&&x.key===button.dataset.choiceKey);
     if(!option){button.disabled=true;button.textContent='새로고침 필요';button.setAttribute('aria-pressed','false');continue;}
     const chosen=selected?.imageId===option.imageId&&selected?.key===option.key;
-    button.setAttribute('aria-pressed',String(!!chosen));button.textContent=chosen?`${option.label} 선택됨`:`${option.label} 선택`;button.disabled=busy||state.skipped;
+    button.setAttribute('aria-pressed',String(!!chosen));
+    button.textContent=review?(chosen?'선택됨':'선택'):(chosen?`${option.label} 선택됨`:`${option.label} 선택`);
+    button.disabled=busy||state.skipped;
     button.closest('figure').classList.toggle('artwork-chosen',!!chosen);
   }
   const cancel=row.querySelector('[data-choice-cancel]');cancel.hidden=!state.selection;cancel.disabled=busy;
-  const skip=row.querySelector('[data-choice-skip]');skip.disabled=busy;skip.textContent=state.skipped?'다시 검토':'× 진행 안 함';skip.setAttribute('aria-pressed',String(!!state.skipped));skip.setAttribute('aria-label',skip.dataset.choiceSkip+(state.skipped?' 다시 검토':' 진행 안 함'));
+  const skip=row.querySelector('[data-choice-skip]');
+  if(skip){skip.disabled=busy;skip.textContent=state.skipped?'다시 검토':'× 진행 안 함';skip.setAttribute('aria-pressed',String(!!state.skipped));skip.setAttribute('aria-label',skip.dataset.choiceSkip+(state.skipped?' 다시 검토':' 진행 안 함'));}
+  if(review&&!busy)gallery.dispatchEvent(new CustomEvent('choice-updated',{detail:state}));
 }
 function repaint(workId,state,message='',busy=false){
   for(const gallery of document.querySelectorAll('[data-artwork-work]'))if(gallery.dataset.artworkWork===workId)paint(gallery,state,message,busy);
@@ -40,36 +47,60 @@ async function save(workId,imageId,optionKey=null,action=imageId?'select':'clear
       if(response.status===409){resetArtworkSelections();const fresh=await registry();repaint(workId,fresh.works[workId],result.error);return;}
       throw Error(result.error||'선택을 저장하지 못했습니다. 다시 시도하세요.');
     }
-    data.works[workId]=result;repaint(workId,result,imageId||action==='skip'?'': '최종 원화 선택 대기');
+    data.works[workId]=result;repaint(workId,result);
   }catch(error){repaint(workId,state,error.message||'선택을 저장하지 못했습니다. 다시 시도하세요.');}
 }
 export async function attachArtworkChoices(gallery,work,images){
-  if(work.kind!=='work'||!images.length)return;
+  const review=gallery.hasAttribute('data-choice-review');
+  const workId=review?work.selectionWorkId:(work.kind==='work'?work.id:null);
+  const title=work.title||work.name;
+  if(!images.length||(!workId&&!review))return;
   let state;
-  try{state=(await registry()).works[work.id];}catch{
+  try{if(workId)state=(await registry()).works[workId];}catch{
     if(gallery.isConnected){const error=document.createElement('p');error.setAttribute('role','alert');error.textContent='원화 선택 정보를 읽지 못했습니다. 자료 새로고침으로 다시 확인하세요.';gallery.before(error);}return;
   }
-  if(!gallery.isConnected||!state||gallery.dataset.artworkWork)return;
+  if(!gallery.isConnected||(!state&&!review)||gallery.dataset.artworkWork)return;
   const row=document.createElement('div');row.className='artwork-selection-status';
   const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.id='artwork-choice-status-'+(++sequence);row.append(status);
   gallery.before(row);
+  if(review&&(!state||state.error)){status.textContent=state?.error||'UI 시안 선택 연결을 확인해야 합니다.';return;}
   if(localFilesOnly){
-    status.textContent='최종 원화 선택을 저장하려면 PC 자료함을 열어주세요.';
+    status.textContent=review&&state.selectionValid&&state.selection
+      ? `사용자 선택 ${state.selection.label} · 저장됨`
+      : review?'UI 시안 선택은 PC 자료함에서 저장할 수 있습니다.':'최종 원화 선택을 저장하려면 PC 자료함을 열어주세요.';
     const link=document.createElement('a');link.href=localViewUrl(location.href);link.textContent='이 PC 자료함에서 선택하기';row.append(link);return;
   }
   if(state.error){status.textContent=state.error;return;}
-  gallery.dataset.artworkWork=work.id;
+  gallery.dataset.artworkWork=workId;
   const figures=gallery.querySelectorAll('figure');
   images.forEach((image,index)=>{
-    const options=state.options.filter(x=>x.imageId===image.id);
+    const options=state.options.filter(x=>x.imageId===image.id&&(!image.optionKey||x.key===image.optionKey));
     if(options.length>1)figures[index].classList.add('artwork-sheet');
     for(const option of options){
     const button=document.createElement('button');button.type='button';button.className='artwork-choice';button.dataset.choiceImage=image.id;button.dataset.choiceKey=option.key;
-    button.setAttribute('aria-label',`${work.title} ${option.label} 선택`);button.setAttribute('aria-describedby',status.id);
-    button.onclick=()=>save(work.id,image.id,option.key);figures[index].append(button);
+      button.setAttribute('aria-label',`${title} ${option.label} 선택`);button.setAttribute('aria-describedby',status.id);
+      button.onclick=async()=>{
+        const focused=document.activeElement===button;
+        await save(workId,image.id,option.key);
+        if(review&&focused&&document.activeElement===document.body&&button.isConnected)button.focus({preventScroll:true});
+      };
+      (figures[index].querySelector('[data-artwork-actions]')||figures[index]).append(button);
     }
   });
-  const cancel=document.createElement('button');cancel.type='button';cancel.dataset.choiceCancel='';cancel.textContent='선택 취소';cancel.setAttribute('aria-label',work.title+' 원화 선택 취소');cancel.onclick=()=>save(work.id,null);row.append(cancel);
-  const skip=document.createElement('button');skip.type='button';skip.dataset.choiceSkip=work.title;skip.onclick=async()=>{const current=(await registry()).works[work.id];save(work.id,null,null,current.skipped?'clear':'skip');};row.append(skip);
+  const cancel=document.createElement('button');
+  cancel.type='button';cancel.dataset.choiceCancel='';cancel.textContent='선택 취소';
+  cancel.setAttribute('aria-label',title+(review?' 시안 선택 취소':' 원화 선택 취소'));
+  cancel.onclick=async()=>{
+    const chosen=gallery.querySelector('[data-choice-image][aria-pressed="true"]');
+    const focused=document.activeElement===cancel;
+    await save(workId,null);
+    if(review&&focused&&cancel.hidden&&document.activeElement===document.body)chosen?.focus({preventScroll:true});
+  };
+  row.append(cancel);
+  if(!review){
+    const skip=document.createElement('button');skip.type='button';skip.dataset.choiceSkip=title;
+    skip.onclick=async()=>{const current=(await registry()).works[workId];save(workId,null,null,current.skipped?'clear':'skip');};
+    row.append(skip);
+  }
   paint(gallery,state);
 }

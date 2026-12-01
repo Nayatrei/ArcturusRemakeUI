@@ -8,7 +8,7 @@ globalThis.document={querySelector:()=>element(),createElement:element,querySele
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
 const {filterPortraits,portraitVersions,portraitPair}=await import('./web/dk4-portraits.js');
-const {artworkHref,artworkView,filterArtwork,artworkPair}=await import('./web/dk4-artwork.js');
+const {artworkHref,artworkView,filterArtwork,artworkPair,artworkState}=await import('./web/dk4-artwork.js');
 test('Unity captures appear beside concept art without replacing its selection',()=>{
   const concept={key:'concept',label:'Selected concept',acceptance:'user_selected',file:{id:'a'.repeat(24)},width:1536,height:1024};
   const model={key:'unity-quarter',label:'Unity quarter',acceptance:'unity_capture',file:{id:'b'.repeat(24)},width:1600,height:1000};
@@ -111,6 +111,23 @@ test('ship views partition every source without hiding names or size metadata',(
   assert.deepEqual(filterArtwork(items,{section:'ships',view:'sprites',group:'Gun'}),[items[1]]);
   assert.deepEqual(filterArtwork(items,{section:'ships',view:'exterior',group:'Gun'}),[]);
   assert.deepEqual(filterArtwork(items,{section:'ships',view:'interior',q:'함포'}),[]);
+});
+
+test('UI review cover and user selection remain independent',()=>{
+  const fileA={id:'a'.repeat(24)},fileB={id:'b'.repeat(24)};
+  const item={name:'Main menu',originalGameCounterpart:false,originalVersionKey:null,currentVersionKey:null,
+    displayVersionKey:'a',selectedVersionKey:null,versions:[
+      {key:'a',label:'A',file:fileA,width:1672,height:941,acceptance:'pending_user_review'},
+      {key:'b',label:'B',file:fileB,width:1672,height:941,acceptance:'pending_user_review'}
+    ]};
+  assert.equal(artworkState(item),'pending_user_review');
+  assert.match(artworkPair(item),/artwork-single/);
+  assert.ok(artworkPair(item).includes(fileA.id));
+  assert.ok(artworkPair(item,'b').includes(fileB.id));
+  const chosen={...item,selectedVersionKey:'b'};
+  assert.equal(artworkState(chosen),'user_selected');
+  assert.ok(artworkPair(chosen).includes(fileB.id));
+  assert.equal(artworkState({...item,displayVersionKey:'missing'}),'unavailable');
 });
 
 test('additional ship artwork has one full-width pane without a fabricated original',()=>{
