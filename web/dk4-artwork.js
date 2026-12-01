@@ -1,3 +1,4 @@
+import { attachArtworkChoices } from './artwork-selection.js';
 import { registeredFileUrl } from './data-source.js';
 import { unregisteredPane } from './dk4-portraits.js';
 
@@ -27,7 +28,14 @@ export function artworkHref(route) {
   return '#' + params;
 }
 
+const isArtworkReview = item => Object.hasOwn(item, 'displayVersionKey');
+const reviewCover = item => item.versions.find(v => v.key === (item.selectedVersionKey || item.displayVersionKey));
+
 export function artworkState(item) {
+  if (isArtworkReview(item)) {
+    if (!registeredFileUrl(reviewCover(item)?.file)) return 'unavailable';
+    return item.selectedVersionKey ? 'user_selected' : 'pending_user_review';
+  }
   const original = item.versions.find(v => v.key === item.originalVersionKey);
   const current = item.versions.find(v => v.key === item.currentVersionKey);
   if ((item.originalVersionKey && !registeredFileUrl(original?.file)) || (item.currentVersionKey && !registeredFileUrl(current?.file))) return 'unavailable';
@@ -52,14 +60,18 @@ export function filterArtwork(items, route) {
     (a.group === 'StlShip' && b.group === 'StlShip' ? String(a.number).localeCompare(String(b.number), 'en', { numeric: true }) : 0)) : matches;
 }
 
-function pane(item, version, title, detail) {
+function pane(item, version, title, detail, controls = '') {
   const url = registeredFileUrl(version?.file);
   if (!version) return unregisteredPane(title);
   return `<figure class="artwork-pane"><figcaption><strong>${escape(title)}</strong>${detail ? `<span>${escape(version.label)} · ${version.width || '?'}×${version.height || '?'}</span>` : ''}</figcaption>
-    <div class="artwork-media">${url ? `<img crossorigin="anonymous" src="${escape(url)}" alt="${escape(item.name + ' ' + version.label)}" width="${Number(version.width)}" height="${Number(version.height)}" loading="${detail ? 'eager' : 'lazy'}" decoding="async"><span hidden class="portrait-missing">이미지를 불러오지 못했습니다.</span>` : '<span class="portrait-missing">파일 확인 필요</span>'}</div></figure>`;
+    <div class="artwork-media">${url ? `<img crossorigin="anonymous" src="${escape(url)}" alt="${escape(item.name + ' ' + version.label)}" width="${Number(version.width)}" height="${Number(version.height)}" loading="${detail ? 'eager' : 'lazy'}" decoding="async"><span hidden class="portrait-missing">이미지를 불러오지 못했습니다.</span>` : '<span class="portrait-missing">파일 확인 필요</span>'}</div>${controls}</figure>`;
 }
 
 export function artworkPair(item, key = '', detail = false) {
+  if (isArtworkReview(item)) {
+    const view = item.versions.find(v => v.key === key) || reviewCover(item);
+    return `<div class="artwork-pair artwork-single">${pane(item, view, view?.label, false)}</div>`;
+  }
   const original = item.versions.find(v => v.key === item.originalVersionKey);
   const current = item.versions.find(v => v.key === item.currentVersionKey);
   const requested = item.versions.find(v => v.key === key);
@@ -73,13 +85,54 @@ export function artworkPair(item, key = '', detail = false) {
     ${target ? pane(item, target, targetTitle, detail) : unregisteredPane()}</div>${modelPane}`;
 }
 
+function reviewDetail(root, item, route, previous, hadFocus, backLink) {
+  const candidates = item.versions.filter(v => v.stage !== 'history');
+  const past = item.versions.filter(v => v.stage === 'history');
+  const requested = item.versions.find(v => v.key === route.version);
+  const historyOpen = past.some(v => v.key === (requested?.key || item.selectedVersionKey));
+  const reviewPane = version => pane(item, version, version.label, false,
+    `${version.runtimeApplied === true ? '<span class="artwork-review-applied">게임 적용</span>' : ''}
+    <div class="artwork-review-actions" data-artwork-actions>${registeredFileUrl(version.file)
+      ? `<button class="portrait-link" type="button" data-review-zoom="${escape(version.key)}" aria-label="${escape(version.label)} 크게 보기">크게 보기</button>` : ''}</div>`);
+  root.innerHTML = `<article class="artwork-detail artwork-review"><div>${backLink}</div>
+    <div class="portrait-person-head"><p class="portrait-meta">Uncharted Chronicle UI 시안</p>
+      <h1 id="artwork-title" tabindex="-1">${escape(item.name)}</h1></div>
+    ${route.version && !requested ? '<p class="portrait-notice" role="status">요청한 시안을 찾을 수 없습니다.</p>' : ''}
+    <div class="artwork-review-gallery" data-choice-review>
+      <h2>후보 비교</h2><div class="artwork-review-grid">${candidates.map(reviewPane).join('')}</div>
+      ${past.length ? `<details class="artwork-review-history"${historyOpen ? ' open' : ''}><summary>과정본 ${past.length}장</summary>
+        <div class="artwork-review-grid">${past.map(reviewPane).join('')}</div></details>` : ''}
+    </div><dialog class="portrait-zoom artwork-zoom" aria-labelledby="artwork-zoom-title"></dialog></article>`;
+  const gallery = root.querySelector('.artwork-review-gallery');
+  gallery.addEventListener('choice-updated', ({ detail }) => {
+    item.selectedVersionKey = detail.selectionValid ? detail.selection?.key || null : null;
+  });
+  void attachArtworkChoices(gallery, item, [...candidates, ...past].map(v => ({ id: v.file?.id, optionKey: v.key })));
+  gallery.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-review-zoom]');
+    if (!trigger) return;
+    const version = item.versions.find(v => v.key === trigger.dataset.reviewZoom);
+    if (!version) return;
+    const dialog = root.querySelector('dialog');
+    dialog.innerHTML = `<header><h2 id="artwork-zoom-title">${escape(item.name)} · ${escape(version.label)}</h2>
+      <form method="dialog"><button autofocus>닫기</button></form></header>${artworkPair(item, version.key)}`;
+    dialog.showModal();
+  });
+  document.title = item.name + ' · UI·지도 · Remake';
+  const sameItem = previous?.section === route.section && previous?.item === route.item;
+  if (!sameItem) window.scrollTo(0, 0);
+  if (hadFocus) root.querySelector('h1').focus({ preventScroll: sameItem });
+}
+
 export function createArtworkBrowser() {
   let remembered;
   function list(root, archive, route, previous, hadFocus) {
     const items = filterArtwork(archive.items, { section: route.section, view: route.view });
     const groupNames = [...new Set(items.map(i => i.group))];
+    const reviewGroup = route.section === 'interface' ? items.find(isArtworkReview)?.group : '';
     root.innerHTML = `<section class="artwork-browser"><div class="portrait-list-head"><p class="portrait-meta">대항해시대4</p><h1 id="artwork-title" tabindex="-1">${escape(archive.title)}</h1>
-      <p class="portrait-meta">원작을 고르고 새 원화와 비교하세요. 빈칸은 미등록입니다.</p></div>
+      <p class="portrait-meta">원작을 고르고 새 원화와 비교하세요. 빈칸은 미등록입니다.</p>
+      ${reviewGroup ? `<a class="portrait-link artwork-review-entry" href="${escape(artworkHref({ section: route.section, group: reviewGroup }))}">Uncharted Chronicle UI 시안</a>` : ''}</div>
       ${route.section === 'ships' ? '<nav class="artwork-ship-tabs" aria-label="선박 보기"></nav>' : ''}
       ${archive.state === 'partial' ? '<p class="portrait-notice" role="status">일부 원화 파일의 연결을 확인해야 합니다.</p>' : ''}
       <search><form class="portrait-filters" aria-label="원화 검색 및 필터"><label class="portrait-search">자료 검색<input name="q" type="search" maxlength="100" placeholder="이름·번호·파일명"></label>
@@ -102,7 +155,7 @@ export function createArtworkBrowser() {
         return `<a href="${escape(href)}"${view === route.view ? ' aria-current="page"' : ''}>${label}<span>${count}</span></a>`;
       }).join('');
       grid.innerHTML = matches.slice((page - 1) * pageSize, page * pageSize).map(item => `<li class="portrait-card artwork-card"><div class="portrait-card-head"><div><p>${escape(item.sourceLabel || item.group)}</p><h2>${escape(item.name)}</h2></div><div class="artwork-card-badges">${item.shipSize ? `<span class="ship-size-pill">${escape(item.shipSize)}</span>` : ''}<span class="portrait-status">${escape(states[artworkState(item)] || '기록 확인 필요')}</span></div></div>
-        ${artworkPair(item)}<div class="portrait-card-foot"><span>${item.versions.length}개 이미지</span><a class="portrait-link" data-artwork="${escape(item.id)}" href="${escape(artworkHref({ ...filters, item: item.id }))}">원화 상세 ↗</a></div></li>`).join('') || '<li class="portrait-notice">조건에 맞는 자료가 없습니다.</li>';
+        ${artworkPair(item)}<div class="portrait-card-foot"><span>${item.versions.length}개 이미지</span><a class="portrait-link" data-artwork="${escape(item.id)}" href="${escape(artworkHref({ ...filters, item: item.id }))}">${isArtworkReview(item) ? '시안 비교' : '원화 상세'} ↗</a></div></li>`).join('') || '<li class="portrait-notice">조건에 맞는 자료가 없습니다.</li>';
       root.querySelector('.artwork-pages').innerHTML = `${page > 1 ? `<a href="${escape(artworkHref({ ...filters, page: page - 1 }))}">← 이전</a>` : ''}<span>${page} / ${pages}</span>${page < pages ? `<a href="${escape(artworkHref({ ...filters, page: page + 1 }))}">다음 →</a>` : ''}`;
     }
     function filters() {
@@ -139,6 +192,15 @@ export function createArtworkBrowser() {
     const back = artworkHref({ ...route, item: '', version: '' });
     const backLink = `<a class="portrait-link" href="${escape(back)}">← ${escape(archive.title)}${route.view ? ' ' + shipViews[route.view] : ''} 목록</a>`;
     if (!item) { root.innerHTML = `<h1>자료를 찾을 수 없습니다</h1>${backLink}`; return; }
+    if (isArtworkReview(item)) {
+      const saved = history.state?.artworkBrowse;
+      if (saved?.hash === back) remembered = saved;
+      else if (remembered?.hash === back) {
+        history.replaceState({ ...history.state, artworkBrowse: remembered }, '');
+      }
+      reviewDetail(root, item, route, previous, hadFocus, backLink);
+      return;
+    }
     const selected = item.versions.find(v => v.key === route.version) || item.versions.find(v => v.key === item.currentVersionKey) || item.versions.find(v => v.key === item.originalVersionKey);
     root.innerHTML = `<article class="artwork-detail"><div>${backLink}</div><div class="portrait-person-head"><p class="portrait-meta">${escape(item.sourceLabel || item.group)}</p><h1 id="artwork-title" tabindex="-1">${escape(item.name)}</h1></div>
       <div class="portrait-detail-controls"><label>원화·크기·이력 선택<select name="version">${item.versions.map(v => `<option value="${escape(v.key)}"${v === selected ? ' selected' : ''}>${escape(v.label)} · ${escape(v.acceptance === 'reference' ? '원작' : v.acceptance === 'unity_capture' ? 'Unity 모델 캡처' : states[v.acceptance] || '기록 확인 필요')}</option>`).join('')}</select></label><button class="portrait-zoom-open" type="button">크게 보기</button></div>
