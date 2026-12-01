@@ -85,13 +85,16 @@ test('ship views partition every source without hiding names or size metadata',(
   ];
   const exterior=filterArtwork(items,{section:'ships',view:'exterior'});
   const interior=filterArtwork(items,{section:'ships',view:'interior'});
-  assert.deepEqual(exterior.map(i=>i.id),['hull','gun','sprite']);
+  const sprites=filterArtwork(items,{section:'ships',view:'sprites'});
+  assert.deepEqual(exterior.map(i=>i.id),['hull']);
   assert.deepEqual(interior.map(i=>i.id),['deck']);
-  assert.equal(new Set([...exterior,...interior]).size,items.length);
+  assert.deepEqual(sprites.map(i=>i.id),['gun','sprite']);
+  assert.equal(new Set([...exterior,...interior,...sprites]).size,items.length);
   assert.deepEqual(items.map(i=>i.id),['deck','gun','sprite','hull']);
   assert.equal(exterior[0].shipSize,'대형');
   assert.deepEqual(filterArtwork(items,{section:'ships',view:'interior',q:'갈레온',status:'unregistered'}),interior);
-  assert.deepEqual(filterArtwork(items,{section:'ships',view:'exterior',group:'Gun'}),[items[1]]);
+  assert.deepEqual(filterArtwork(items,{section:'ships',view:'sprites',group:'Gun'}),[items[1]]);
+  assert.deepEqual(filterArtwork(items,{section:'ships',view:'exterior',group:'Gun'}),[]);
   assert.deepEqual(filterArtwork(items,{section:'ships',view:'interior',q:'함포'}),[]);
 });
 
@@ -121,8 +124,8 @@ test('suffixed ship numbers stay beside their base ship on the first exterior pa
 });
 
 test('ship view persists through detail, version, pagination and return routes',()=>{
-  for(const view of ['exterior','interior']) {
-    const filters={section:'ships',view,q:'소형 & 범선',group:view==='interior'?'DeckShip':'StlShip',status:'unregistered',page:2};
+  for(const view of ['exterior','interior','sprites']) {
+    const filters={section:'ships',view,q:'소형 & 범선',group:({interior:'DeckShip',exterior:'StlShip',sprites:'ship'})[view],status:'unregistered',page:2};
     const detail=gameRoute(artworkHref({...filters,item:'ship-one',version:'original'}));
     assert.deepEqual(detail,{game:'dk4',...filters,item:'ship-one',version:'original'});
     const back=gameRoute(artworkHref({...detail,item:'',version:''}));
@@ -133,11 +136,13 @@ test('ship view persists through detail, version, pagination and return routes',
 });
 
 test('old ship links resolve to the correct view and invalid views use exterior',()=>{
-  const items=[{id:'old-deck',group:'DeckShip'}];
+  const items=[{id:'old-deck',group:'DeckShip'},{id:'old-sprite',group:'ship'}];
   assert.equal(artworkView(gameRoute('#game=dk4&section=ships')), 'exterior');
   assert.equal(artworkView(gameRoute('#game=dk4&section=ships&view=invalid')), 'exterior');
   assert.equal(artworkView(gameRoute('#game=dk4&section=ships&group=DeckShip')), 'interior');
   assert.equal(artworkView(gameRoute('#game=dk4&section=ships&item=old-deck'),items), 'interior');
+  assert.equal(artworkView(gameRoute('#game=dk4&section=ships&group=Gun')), 'sprites');
+  assert.equal(artworkView(gameRoute('#game=dk4&section=ships&view=exterior&item=old-sprite'),items), 'sprites');
   assert.equal(artworkView({section:'cities',group:'DeckShip'}), '');
 });
 
