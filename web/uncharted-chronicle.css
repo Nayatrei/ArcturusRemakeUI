@@ -1,0 +1,15 @@
+.chronicle-project { min-inline-size: 0; }
+#chronicle-categories .nav-button { min-height: 44px; white-space: nowrap; }
+.chronicle-gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-block: 24px 48px; }
+.chronicle-card { min-inline-size: 0; border: 1px solid var(--line); background: var(--panel); }
+.chronicle-card > header, .chronicle-copy { padding: 20px; }
+.chronicle-card h2 { margin: 0; }
+.chronicle-image { display: block; aspect-ratio: 16 / 9; background: var(--bg); }
+.chronicle-image img { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; }
+.chronicle-copy p { margin-block: 0 16px; }
+.chronicle-copy h3 { font-size: 1rem; margin-block: 0 8px; }
+.chronicle-direction, .chronicle-deferred { max-inline-size: 80ch; }
+.chronicle-project dt { font-weight: 700; margin-block-start: 24px; color: var(--gold); }
+.chronicle-project dd { margin: 8px 0 0; line-height: 1.8; }
+.chronicle-direction h2 { margin-block-start: 32px; }
+@media (min-width: 1100px) { .chronicle-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

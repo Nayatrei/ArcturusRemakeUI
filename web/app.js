@@ -302,19 +302,24 @@ function urlState(replace=false){
   const hash='#'+p.toString();if(activeGame==='arcturus')$('arcturus-game').href=hash;if(replace)history.replaceState(null,'',hash);else if(location.hash!==hash)location.hash=hash;
 }
 function readRoute(){
-  const game=gameRoute(location.hash),dk4=game.game==='dk4',returning=!dk4&&activeGame==='dk4';
-  if(dk4&&activeGame!=='dk4'){
+  const game=gameRoute(location.hash),dk4=game.game==='dk4',chronicle=game.game==='uncharted-chronicle',library=dk4||chronicle,returning=!library&&activeGame!=='arcturus';
+  if(library&&activeGame==='arcturus'){
     clearTimeout(filterTimer);
     arcturusScroll=window.scrollY;requestToken++;observer?.disconnect();resetThumbnails();viewer.clear();
     clearLinked();gallery?.clear();homeGallery?.clear();homeGallery=null;
     window.scrollTo(0,0);
   }
-  $('arcturus-content').hidden=dk4;$('game-library').hidden=!dk4;$('categories').hidden=dk4;$('game-categories').hidden=!dk4;
-  $('guide').hidden=dk4;$('catalog-updated').hidden=dk4;
-  $('arcturus-game').setAttribute('aria-current',dk4?'false':'page');$('dk4-game').setAttribute('aria-current',dk4?'page':'false');
+  $('arcturus-content').hidden=library;$('game-library').hidden=!library;$('categories').hidden=library;$('game-categories').hidden=!dk4;$('chronicle-categories').hidden=!chronicle;
+  $('guide').hidden=library;$('catalog-updated').hidden=library;
+  $('arcturus-game').setAttribute('aria-current',library?'false':'page');$('dk4-game').setAttribute('aria-current',dk4?'page':'false');$('chronicle-game').setAttribute('aria-current',chronicle?'page':'false');
+  const tabs=document.querySelector('.game-tabs'),selectedTab=tabs.querySelector('[aria-current="page"]');
+  if(selectedTab&&tabs.scrollWidth>tabs.clientWidth){
+    const selectedBox=selectedTab.getBoundingClientRect(),tabsBox=tabs.getBoundingClientRect();
+    tabs.scrollLeft+=selectedBox.left-tabsBox.left-(tabs.clientWidth-selectedBox.width)/2;
+  }
   activeGame=game.game;
   document.body.dataset.activeGame=activeGame;
-  if(dk4){
+  if(library){
     const arcturusLink=$('arcturus-game'),browse=history.state?.arcturusReturn;
     if(browse?.hash?.startsWith('#')){
       arcturusLink.href=browse.hash;
@@ -322,8 +327,9 @@ function readRoute(){
     } else {
       history.replaceState({...history.state,arcturusReturn:{hash:arcturusLink.hash,y:arcturusScroll}},'');
     }
-    document.querySelector('.searchbox').hidden=true;document.title='대항해시대4 · Remake';
+    document.querySelector('.searchbox').hidden=true;document.title=(chronicle?'Uncharted Chronicle':'대항해시대4')+' · Remake';
     $('game-categories').querySelectorAll('a').forEach(link=>link.setAttribute('aria-current',link.dataset.section===game.section?'page':'false'));
+    $('chronicle-categories').querySelectorAll('a').forEach(link=>link.setAttribute('aria-current',link.dataset.section===game.section?'page':'false'));
     gameLibrary.show(game);return;
   }
   gameLibrary.hide();document.title='악튜러스 · Remake';
@@ -569,12 +575,12 @@ async function refreshLibrary(){
   }catch(e){requestToken++;catalog=[];counts={};byId.clear();current=null;observer?.disconnect();resetThumbnails();viewer.clear();
     for(const id of ['preview','cards','stats','notes','files','related','character-context','detail-state','detail-summary','detail-subtitle','preview-caption','catalog-updated'])$(id).replaceChildren();
     for(const id of ['viewer-controls','media-controls','asset-views','full-image','copy-reference'])$(id).hidden=true;
-    if(gameRoute(location.hash).game==='dk4'||new URLSearchParams(location.hash.slice(1)).get('category')==='buildings'){readRoute();}else{makeNavigation();buildingView(true);}
+    if(gameRoute(location.hash).game!=='arcturus'||new URLSearchParams(location.hash.slice(1)).get('category')==='buildings'){readRoute();}else{makeNavigation();buildingView(true);}
     $('total').textContent='';$('result-count').textContent='';$('detail-title').textContent='자료 연결 대기';$('more-results').parentElement.hidden=true;clearLinked();
     document.querySelector('.connection').textContent='자료 연결 없음';$('preview-status').textContent='이 PC의 원본이 연결되면 자료를 표시합니다.';connectionState(false);
   }
   finally{button.disabled=false;button.textContent='자료 새로고침';}
 }
-$('refresh-library').onclick=()=>gameRoute(location.hash).game==='dk4'?gameLibrary.refresh():refreshLibrary();$('logout').hidden=localFilesOnly||location.hostname!=='remake.genesisframeworks.com';
+$('refresh-library').onclick=()=>gameRoute(location.hash).game!=='arcturus'?gameLibrary.refresh():refreshLibrary();$('logout').hidden=localFilesOnly||location.hostname!=='remake.genesisframeworks.com';
 readRoute();
 await refreshLibrary();
