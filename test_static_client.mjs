@@ -9,6 +9,18 @@ const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
 const {filterPortraits,portraitVersions,portraitPair}=await import('./web/dk4-portraits.js');
 const {artworkHref,artworkView,filterArtwork,artworkPair}=await import('./web/dk4-artwork.js');
+test('Unity captures appear beside concept art without replacing its selection',()=>{
+  const concept={key:'concept',label:'Selected concept',acceptance:'user_selected',file:{id:'a'.repeat(24)},width:1536,height:1024};
+  const model={key:'unity-quarter',label:'Unity quarter',acceptance:'unity_capture',file:{id:'b'.repeat(24)},width:1600,height:1000};
+  const item={name:'Ship',originalGameCounterpart:false,currentVersionKey:'concept',versions:[concept,model]};
+  const html=artworkPair(item);
+  assert.match(html,/새 원화/);assert.match(html,/Unity 모델/);
+  assert.equal((html.match(/<img /g)||[]).length,2);
+  assert.equal(item.currentVersionKey,'concept');
+  const selected=artworkPair(item,'unity-quarter',true);
+  assert.equal((selected.match(/<img /g)||[]).length,1);
+  assert.match(selected,/Unity 모델/);assert.doesNotMatch(selected,/새 원화/);
+});
 const {annoHref,filterAnno}=await import('./web/dk4-anno.js');
 const {filterFleet}=await import('./web/uncharted-chronicles.js');
 

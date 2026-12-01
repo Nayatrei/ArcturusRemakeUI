@@ -65,9 +65,12 @@ export function artworkPair(item, key = '', detail = false) {
   const requested = item.versions.find(v => v.key === key);
   const source = requested?.acceptance === 'reference' ? requested : original;
   const target = requested && requested.acceptance !== 'reference' ? requested : current;
-  if (item.originalGameCounterpart === false) return `<div class="artwork-pair artwork-single">${target ? pane(item, target, '새 원화', detail) : unregisteredPane()}</div>`;
+  const model = item.versions.find(v => v.acceptance === 'unity_capture');
+  const modelPane = model && target?.acceptance !== 'unity_capture' ? `<div class="artwork-pair artwork-single">${pane(item, model, 'Unity 모델', detail)}</div>` : '';
+  const targetTitle = target?.acceptance === 'unity_capture' ? 'Unity 모델' : target?.acceptance === 'historical_concept' ? '이전 시안' : '새 원화';
+  if (item.originalGameCounterpart === false) return `<div class="artwork-pair artwork-single">${target ? pane(item, target, targetTitle, detail) : unregisteredPane()}</div>${modelPane}`;
   return `<div class="artwork-pair">${source ? pane(item, source, '원작', detail) : unregisteredPane('원작', '원작 연결 미확인')}
-    ${target ? pane(item, target, target.acceptance === 'historical_concept' ? '이전 시안' : '새 원화', detail) : unregisteredPane()}</div>`;
+    ${target ? pane(item, target, targetTitle, detail) : unregisteredPane()}</div>${modelPane}`;
 }
 
 export function createArtworkBrowser() {
@@ -138,7 +141,7 @@ export function createArtworkBrowser() {
     if (!item) { root.innerHTML = `<h1>자료를 찾을 수 없습니다</h1>${backLink}`; return; }
     const selected = item.versions.find(v => v.key === route.version) || item.versions.find(v => v.key === item.currentVersionKey) || item.versions.find(v => v.key === item.originalVersionKey);
     root.innerHTML = `<article class="artwork-detail"><div>${backLink}</div><div class="portrait-person-head"><p class="portrait-meta">${escape(item.sourceLabel || item.group)}</p><h1 id="artwork-title" tabindex="-1">${escape(item.name)}</h1></div>
-      <div class="portrait-detail-controls"><label>원화·크기·이력 선택<select name="version">${item.versions.map(v => `<option value="${escape(v.key)}"${v === selected ? ' selected' : ''}>${escape(v.label)} · ${escape(v.acceptance === 'reference' ? '원작' : states[v.acceptance] || '기록 확인 필요')}</option>`).join('')}</select></label><button class="portrait-zoom-open" type="button">크게 보기</button></div>
+      <div class="portrait-detail-controls"><label>원화·크기·이력 선택<select name="version">${item.versions.map(v => `<option value="${escape(v.key)}"${v === selected ? ' selected' : ''}>${escape(v.label)} · ${escape(v.acceptance === 'reference' ? '원작' : v.acceptance === 'unity_capture' ? 'Unity 모델 캡처' : states[v.acceptance] || '기록 확인 필요')}</option>`).join('')}</select></label><button class="portrait-zoom-open" type="button">크게 보기</button></div>
       ${route.version && route.version !== selected?.key ? '<p class="portrait-notice" role="status">요청한 이미지 이력을 찾을 수 없습니다.</p>' : ''}
       ${artworkPair(item, selected?.key, true)}${item.note ? `<p class="portrait-notice">${escape(item.note)}</p>` : ''}
       <details class="artwork-files"><summary>원본·교체 경로 및 파일</summary><p>아래 교체 위치에 새 PNG를 저장하고 자료 새로고침을 누르면 연결됩니다. 원작과 같은 복사본은 미등록으로 유지합니다.</p>
