@@ -29,14 +29,21 @@ function paint(gallery,state,message='',busy=false){
   const cancel=row.querySelector('[data-choice-cancel]');cancel.hidden=!state.selection;cancel.disabled=busy;
   const skip=row.querySelector('[data-choice-skip]');
   if(skip){skip.disabled=busy;skip.textContent=state.skipped?'다시 검토':'× 진행 안 함';skip.setAttribute('aria-pressed',String(!!state.skipped));skip.setAttribute('aria-label',skip.dataset.choiceSkip+(state.skipped?' 다시 검토':' 진행 안 함'));}
-  if(review&&!busy)gallery.dispatchEvent(new CustomEvent('choice-updated',{detail:state}));
 }
 function repaint(workId,state,message='',busy=false){
   for(const gallery of document.querySelectorAll('[data-artwork-work]'))if(gallery.dataset.artworkWork===workId)paint(gallery,state,message,busy);
   if(!busy)for(const panel of document.querySelectorAll('[data-choice-source]'))if(panel.dataset.choiceSource===workId)panel.dispatchEvent(new CustomEvent('choice-updated',{detail:state}));
 }
-async function save(workId,imageId,optionKey=null,action=imageId?'select':'clear'){
-  const data=await registry(),state=data.works[workId];
+async function save(workId,imageId,optionKey=null,action=imageId?'select':'clear',reviewWork=null){
+  const data=reviewWork?null:await registry();
+  const state=reviewWork?reviewWork.selectionState:data.works[workId];
+  const update=(current,message)=>{
+    if(reviewWork){
+      reviewWork.selectionState=current;
+      reviewWork.selectedVersionKey=current.selectionValid?current.selection?.key||null:null;
+    }else data.works[workId]=current;
+    repaint(workId,current,message);
+  };
   const option=state.options.find(x=>x.imageId===imageId&&x.key===optionKey);
   if(imageId&&state.selectionValid&&state.selection?.imageId===imageId&&state.selection?.key===optionKey)return;
   repaint(workId,state,'선택을 저장하고 있습니다.',true);
@@ -44,10 +51,21 @@ async function save(workId,imageId,optionKey=null,action=imageId?'select':'clear
     const response=await fetch(sourceUrl('/api/artwork-selections'),{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({workId,imageId,optionKey,action,sha256:option?.sha256||null,expectedRevision:state.revision}),signal:AbortSignal.timeout(15000)});
     const result=await response.json();
     if(!response.ok){
-      if(response.status===409){resetArtworkSelections();const fresh=await registry();repaint(workId,fresh.works[workId],result.error);return;}
+      if(response.status===409){
+        if(reviewWork){
+          const archive=await readJson('/api/game/dk4/artwork/interface',60000);
+          const fresh=archive.items.find(item=>item.selectionWorkId===workId)?.selectionState;
+          if(fresh){update(fresh,result.error);return;}
+        }else{
+          resetArtworkSelections();
+          const fresh=await registry();
+          repaint(workId,fresh.works[workId],result.error);
+          return;
+        }
+      }
       throw Error(result.error||'선택을 저장하지 못했습니다. 다시 시도하세요.');
     }
-    data.works[workId]=result;repaint(workId,result);
+    update(result);
   }catch(error){repaint(workId,state,error.message||'선택을 저장하지 못했습니다. 다시 시도하세요.');}
 }
 export async function attachArtworkChoices(gallery,work,images){
@@ -56,7 +74,7 @@ export async function attachArtworkChoices(gallery,work,images){
   const title=work.title||work.name;
   if(!images.length||(!workId&&!review))return;
   let state;
-  try{if(workId)state=(await registry()).works[workId];}catch{
+  try{state=review?work.selectionState:(await registry()).works[workId];}catch{
     if(gallery.isConnected){const error=document.createElement('p');error.setAttribute('role','alert');error.textContent='원화 선택 정보를 읽지 못했습니다. 자료 새로고침으로 다시 확인하세요.';gallery.before(error);}return;
   }
   if(!gallery.isConnected||(!state&&!review)||gallery.dataset.artworkWork)return;
@@ -81,7 +99,7 @@ export async function attachArtworkChoices(gallery,work,images){
       button.setAttribute('aria-label',`${title} ${option.label} 선택`);button.setAttribute('aria-describedby',status.id);
       button.onclick=async()=>{
         const focused=document.activeElement===button;
-        await save(workId,image.id,option.key);
+        await save(workId,image.id,option.key,'select',review?work:null);
         if(review&&focused&&document.activeElement===document.body&&button.isConnected)button.focus({preventScroll:true});
       };
       (figures[index].querySelector('[data-artwork-actions]')||figures[index]).append(button);
@@ -93,7 +111,7 @@ export async function attachArtworkChoices(gallery,work,images){
   cancel.onclick=async()=>{
     const chosen=gallery.querySelector('[data-choice-image][aria-pressed="true"]');
     const focused=document.activeElement===cancel;
-    await save(workId,null);
+    await save(workId,null,null,'clear',review?work:null);
     if(review&&focused&&cancel.hidden&&document.activeElement===document.body)chosen?.focus({preventScroll:true});
   };
   row.append(cancel);
