@@ -104,9 +104,6 @@ function reviewDetail(root, item, route, previous, hadFocus, backLink) {
         <div class="artwork-review-grid">${past.map(reviewPane).join('')}</div></details>` : ''}
     </div><dialog class="portrait-zoom artwork-zoom" aria-labelledby="artwork-zoom-title"></dialog></article>`;
   const gallery = root.querySelector('.artwork-review-gallery');
-  gallery.addEventListener('choice-updated', ({ detail }) => {
-    item.selectedVersionKey = detail.selectionValid ? detail.selection?.key || null : null;
-  });
   void attachArtworkChoices(gallery, item, [...candidates, ...past].map(v => ({ id: v.file?.id, optionKey: v.key })));
   gallery.addEventListener('click', event => {
     const trigger = event.target.closest('[data-review-zoom]');
