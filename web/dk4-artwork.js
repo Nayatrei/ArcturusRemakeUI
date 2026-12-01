@@ -7,7 +7,8 @@ export const artworkSections = {
 const states = { unregistered: '미등록', user_selected: '사용자 선택', pending_user_review: '검토 대기', historical_concept: '이전 시안', unavailable: '파일 확인 필요' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const pageSize = 36;
-const shipViews = { exterior: '외형', interior: '내부' };
+const shipViews = { exterior: '외형', interior: '내부', sprites: '스프라이트' };
+const shipItemView = item => item.group === 'DeckShip' ? 'interior' : item.group === 'StlShip' ? 'exterior' : 'sprites';
 
 export function artworkRoute(params) {
   return { q: (params.get('q') || '').slice(0, 100), group: (params.get('group') || '').slice(0, 100),
@@ -35,15 +36,16 @@ export function artworkState(item) {
 
 export function artworkView(route, items = []) {
   if (route.section !== 'ships') return '';
+  const item = items.find(item => item.id === route.item);
+  if (item) return shipItemView(item);
   if (Object.hasOwn(shipViews, route.view)) return route.view;
-  const group = items.find(item => item.id === route.item)?.group || route.group;
-  return group === 'DeckShip' ? 'interior' : 'exterior';
+  return route.group ? shipItemView({ group: route.group }) : 'exterior';
 }
 
 export function filterArtwork(items, route) {
   const query = (route.q || '').trim().normalize('NFKC').toLowerCase();
   const view = artworkView(route, items);
-  const matches = items.filter(item => (!view || (item.group === 'DeckShip') === (view === 'interior')) &&
+  const matches = items.filter(item => (!view || shipItemView(item) === view) &&
     (!route.group || item.group === route.group) && (!route.status || artworkState(item) === route.status) &&
     [item.name, item.group, item.number, item.sourceLabel, ...item.versions.map(v => v.file?.name || v.label)].join(' ').normalize('NFKC').toLowerCase().includes(query));
   return view === 'exterior' ? matches.sort((a, b) => Number(b.group === 'StlShip') - Number(a.group === 'StlShip') ||
@@ -161,7 +163,7 @@ export function createArtworkBrowser() {
     if (hadFocus) (sameItem ? select : root.querySelector('h1')).focus({ preventScroll: sameItem });
   }
   return { show(root, archive, route, previous, hadFocus) {
-    if (route.section === 'ships' && !route.view) {
+    if (route.section === 'ships' && route.view !== artworkView(route, archive.items)) {
       route = { ...route, view: artworkView(route, archive.items) };
       history.replaceState(history.state, '', artworkHref(route));
     }
