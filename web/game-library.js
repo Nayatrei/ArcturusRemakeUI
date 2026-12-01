@@ -4,11 +4,13 @@ import { createVoyageSkin } from './dk4-voyage.js';
 import { artworkSections, artworkRoute, createArtworkBrowser } from './dk4-artwork.js';
 import { annoRoute, createAnnoBrowser } from './dk4-anno.js';
 import { createChroniclesBrowser } from './uncharted-chronicles.js';
+import { createChronicleProject, chronicleRoute } from './uncharted-chronicle.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const routeUrl=(values={})=>'#'+new URLSearchParams({game:'dk4',...values});
 export function gameRoute(hash){
   const params=new URLSearchParams(hash.replace(/^#/,''));
+  if(params.get('game')==='uncharted-chronicle')return chronicleRoute(params);
   const game=params.get('game')==='dk4'?'dk4':'arcturus';
   const section=params.get('section');
   if(game==='dk4'&&section==='anno')return {game,section,...annoRoute(params)};
@@ -23,12 +25,14 @@ export function createGameLibrary(root){
   const artwork=createArtworkBrowser(),artworkCache=new Map();
   const anno=createAnnoBrowser(),annoCache=new Map();
   const chronicles=createChroniclesBrowser();let chroniclesPending;
+  const chronicleProject=createChronicleProject();
   const applyVoyageSkin=createVoyageSkin(document.body);
   function stop(){
     revision++;controller?.abort();controller=null;
     pdfReader?.destroy();pdfReader=null;
     anno.stop();
     chronicles.stop();
+    chronicleProject.stop();
   }
   function load(){
     return data?Promise.resolve(data):(pending??=readJson('/api/game/dk4'));
@@ -46,11 +50,16 @@ export function createGameLibrary(root){
   function resources(){
     return `<section class="game-resources"><h2>리메이크 제작 자료</h2><p>연결된 프로젝트의 추출 색인과 사용 안내입니다. 게임 구현·검증의 최신 내용은 담당 작업 채팅에서 확인하세요.</p><dl><dt>이미지</dt><dd>${Number(data.counts.images).toLocaleString()}개</dd><dt>오디오</dt><dd>${Number(data.counts.audio).toLocaleString()}개</dd><dt>Unity 프로젝트</dt><dd>${escape(data.project)}</dd><dt>원본 대응 자료</dt><dd>${escape(data.reference)}</dd></dl><ul class="resource-links" role="list">${data.resources.map(row=>`<li><h3>${escape(row.title)}</h3><p>${escape(row.description)}</p>${fileUrl(row.file)?`<a href="${escape(fileUrl(row.file))}" target="_blank" rel="noopener">원문 열기 ↗</a><p class="resource-path">${escape(row.file.path)}</p>`:'<p>현재 파일 연결을 확인할 수 없습니다.</p>'}</li>`).join('')}</ul><a class="game-action" href="${escape(data.thread)}">대항해시대4 에셋 추출과 유니티 구현 채팅 ↗</a></section>`;
   }
-  function refresh(){data=null;pending=null;artworkCache.clear();annoCache.clear();chroniclesPending=null;return show(gameRoute(location.hash));}
+  function refresh(){data=null;pending=null;artworkCache.clear();annoCache.clear();chroniclesPending=null;chronicleProject.refresh();return show(gameRoute(location.hash));}
   async function show(next){
     const previous=route;
     const focused=root.contains(document.activeElement),restoreSelector=focused&&document.activeElement.id==='dk4-document';
     stop();route=next;const current=revision;
+    if(next.game==='uncharted-chronicle'){
+      void applyVoyageSkin(undefined);
+      if(previous?.game!==next.game||previous?.section!==next.section)window.scrollTo(0,0);
+      await chronicleProject.show(root,next);return;
+    }
     if(!data)root.innerHTML=header()+'<div class="game-loading"><progress aria-label="대항해시대4 자료 불러오는 중"></progress></div>';
     try{
       if(next.section==='anno'){

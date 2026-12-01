@@ -7,6 +7,23 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
+const {chronicleCard,chronicleHref}=await import('./web/uncharted-chronicle.js');
+test('the independent game has its own top-level routes and safe defaults',async()=>{
+  assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'ui'});
+  assert.deepEqual(gameRoute(chronicleHref('direction')),{game:'uncharted-chronicle',section:'direction'});
+  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=portraits&item=original'),{game:'uncharted-chronicle',section:'ui'});
+  assert.equal(gameRoute('#game=dk4&section=interface').game,'dk4');
+  const html=await readFile(new URL('./web/index.html',import.meta.url),'utf8');
+  assert.match(html,/id="chronicle-game"/);assert.match(html,/id="chronicle-categories"/);
+});
+test('curated UI displays only its exact candidate image and keeps selection separate',()=>{
+  const item={id:'battle',name:'Battle <script>',group:'Combat',reason:'Layout',adaptation:'Two skills',sourceSelected:false,image:{file:{id:'c'.repeat(24)},width:1672,height:941,label:'A'}};
+  const html=chronicleCard(item);
+  assert.equal((html.match(/<img /g)||[]).length,1);
+  assert.match(html,/구성 후보/);assert.match(html,/신작 최종 채택은 별도/);
+  assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|원작 이미지/);
+  assert.doesNotMatch(chronicleCard({...item,image:{}}),/src=/);
+});
 const {filterPortraits,portraitVersions,portraitPair}=await import('./web/dk4-portraits.js');
 const {artworkHref,artworkView,filterArtwork,artworkPair,artworkState}=await import('./web/dk4-artwork.js');
 test('Unity captures appear beside concept art without replacing its selection',()=>{
