@@ -126,7 +126,7 @@ export function createChroniclesBrowser() {
     const current = generation;
     const [{ marked }, { default: DOMPurify }] = await Promise.all([import('./vendor/marked/lib/marked.esm.js'), import('./vendor/dompurify/dist/purify.es.mjs')]);
     if (current !== generation || !root.isConnected) return;
-    root.insertAdjacentHTML('beforeend', `<div class="uc-actions"><p>기존 상세 GDD 정본 · 현재 작업 이후의 차별화 설계</p>${link(data.gdd.file, 'GDD 원문 열기')}</div><div class="uc-gdd-layout"><nav class="uc-toc" aria-label="GDD 목차"></nav><article class="uc-gdd"></article></div>`);
+    root.insertAdjacentHTML('beforeend', `<div class="uc-actions"><p>원작 비교용 기존 설계 · 현재 작업 이후의 차별화 설계</p><a href="#game=uncharted-chronicle&section=gdd">신작 초기 GDD v0.1 읽기 ↗</a>${link(data.gdd.file, '기존 GDD 원문 열기')}</div><div class="uc-gdd-layout"><nav class="uc-toc" aria-label="GDD 목차"></nav><article class="uc-gdd"></article></div>`);
     const article = root.querySelector('.uc-gdd');
     const content = DOMPurify.sanitize(marked.parse(data.gdd.markdown), { RETURN_DOM_FRAGMENT: true, FORBID_TAGS: ['style', 'iframe', 'form', 'input'] });
     content.querySelectorAll('img').forEach(img => {
