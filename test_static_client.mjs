@@ -39,11 +39,14 @@ test('working character roster distinguishes local imports, references and remot
   assert.doesNotMatch(characterRosterSummary({state:'changed',message:'등록 갱신 확인 필요'}),/194|77|체크인 완료/);
 });
 test('protagonist artwork uses the registered current candidate and never falls back to history',()=>{
-  const art={state:'ready',title:'홍진 <후보>',description:'여성 주인공',caption:'V02 미선택 · V01 참고 이력',image:{file:{id:'d'.repeat(24)},width:1024,height:1536}};
+  const related={state:'ready',title:'정면 대화 초상 V06',description:'최신 제작본',caption:'정면',image:{file:{id:'e'.repeat(24)},width:1122,height:1402}};
+  const art={state:'ready',title:'홍진 <최신 원화>',description:'여성 주인공',caption:'사용자 첨부 · V02 탈락',image:{file:{id:'d'.repeat(24)},width:1280,height:720},related:[related]};
   const html=protagonistArtwork(art);
-  assert.equal((html.match(/<img /g)||[]).length,1);assert.match(html,/홍진 &lt;후보&gt;/);
-  assert.match(html,/여성 주인공/);assert.match(html,/V02 미선택/);assert.match(html,/V01 참고 이력/);
-  assert.match(html,/width="1024" height="1536"/);assert.match(html,/aria-label=".+크게 보기"/);
+  assert.equal((html.match(/<img /g)||[]).length,2);assert.match(html,/홍진 &lt;최신 원화&gt;/);
+  assert.match(html,/여성 주인공/);assert.match(html,/V02 탈락/);assert.match(html,/정면 대화 초상 V06/);
+  assert.match(html,/width="1280" height="720"/);assert.match(html,/width="1122" height="1402"/);
+  assert.match(html,/aria-label=".+크게 보기"/);assert.doesNotMatch(html,/alt="[^"]*V02/);
+  assert.equal((protagonistArtwork({...art,related:[{state:'changed',message:'원본 변경'}]}).match(/<img /g)||[]).length,1);
   assert.doesNotMatch(protagonistArtwork({...art,state:'changed',message:'확인 필요'}),/<img/);
   assert.doesNotMatch(protagonistArtwork({...art,image:{file:{id:'../../source'}}}),/<img/);
   assert.equal(protagonistArtwork(undefined),'');

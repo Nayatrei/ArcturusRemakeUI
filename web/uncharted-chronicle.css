@@ -23,7 +23,9 @@
 .chronicle-image { display: block; aspect-ratio: 16 / 9; background: var(--bg); }
 .chronicle-image img { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; }
 .chronicle-protagonist figure { max-inline-size: 24rem; margin: 24px 0; }
-.chronicle-protagonist .chronicle-image { aspect-ratio: 2 / 3; }
+.chronicle-protagonist figure:first-of-type { max-inline-size: 48rem; }
+.chronicle-protagonist .chronicle-image { aspect-ratio: auto; }
+.chronicle-protagonist .chronicle-image img { block-size: auto; }
 .chronicle-copy p { margin-block: 0 16px; }
 .chronicle-copy h3 { font-size: 1rem; margin-block: 0 8px; }
 .chronicle-direction, .chronicle-deferred { max-inline-size: 80ch; }
