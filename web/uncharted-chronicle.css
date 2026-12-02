@@ -1,4 +1,4 @@
-.chronicle-project { min-inline-size: 0; }
+.chronicle-project { min-inline-size: 0; container-type: inline-size; }
 #chronicle-categories .nav-button { min-height: 44px; white-space: nowrap; }
 .chronicle-gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-block: 24px 48px; }
 .chronicle-card { min-inline-size: 0; border: 1px solid var(--line); background: var(--panel); }
@@ -15,3 +15,7 @@
 .chronicle-project .uc-table-scroll:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (min-width: 1100px) { .chronicle-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .chronicle-project .uc-toc { max-block-size: 18rem; overflow-y: auto; } }
+@container (min-width: 850px) {
+  .chronicle-project .uc-gdd-layout { grid-template-columns: 210px minmax(0, 1fr); }
+  .chronicle-project .uc-toc { position: sticky; inset-block-start: 20px; max-block-size: 85dvh; overflow-y: auto; }
+}
