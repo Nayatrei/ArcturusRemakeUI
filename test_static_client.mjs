@@ -468,3 +468,12 @@ test('development records escape text and keep capture captions and verification
   assert.match(html,/width="1920" height="1080" loading="lazy"/);
   assert.match(html,/Play pending/);assert.match(html,/Not verified/);assert.match(html,/compile only/);
 });
+
+
+test('period country labels retain existing part links and match old or updated chapter data',()=>{
+  const base={state:'ready',counts:{characters:2,publishedImages:0,currentWebImages:0},background:{},supersededCharacters:[]};
+  for(const [yuldo,ming] of [['조선 편','중국 편'],['율도국 편','명나라 편']]) {
+    const html=chronicleCharacterLore({...base,cast:[{id:'uc-hong-jin',nameKo:'홍진',nameLatin:'Jean Hong',chapter:yuldo,roleKo:'활빈당',backgroundKo:'항해',artworkStatusCounts:{},images:[]},{id:'uc-juel',nameKo:'주엘',nameLatin:'Juel',chapter:ming,roleKo:'책사',backgroundKo:'교역',artworkStatusCounts:{},images:[]}]});
+    assert.match(html,/율도국 편/);assert.match(html,/명나라 편/);assert.match(html,/part=joseon/);assert.match(html,/part=china/);assert.equal((html.match(/<article\b/g)||[]).length,2);assert.doesNotMatch(html,/>조선 편|>중국 편/);
+  }
+});
