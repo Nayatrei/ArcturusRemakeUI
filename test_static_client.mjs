@@ -7,7 +7,7 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
-const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets,characterRosterSummary}=await import('./web/uncharted-chronicle.js');
+const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets,characterRosterSummary,protagonistArtwork}=await import('./web/uncharted-chronicle.js');
 test('the independent game has its own top-level routes and safe defaults',async()=>{
   assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'overview'});
   assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=direction'),{game:'uncharted-chronicle',section:'overview'});
@@ -37,6 +37,16 @@ test('working character roster distinguishes local imports, references and remot
   assert.match(html,/원격 체크인 대기/);assert.match(html,/doc=character-roster/);assert.match(html,/메테 홀스트/);
   assert.equal(characterRosterSummary(undefined),'');
   assert.doesNotMatch(characterRosterSummary({state:'changed',message:'등록 갱신 확인 필요'}),/194|77|체크인 완료/);
+});
+test('protagonist artwork uses the registered current candidate and never falls back to history',()=>{
+  const art={state:'ready',title:'홍진 <후보>',description:'여성 주인공',caption:'V02 미선택 · V01 참고 이력',image:{file:{id:'d'.repeat(24)},width:1024,height:1536}};
+  const html=protagonistArtwork(art);
+  assert.equal((html.match(/<img /g)||[]).length,1);assert.match(html,/홍진 &lt;후보&gt;/);
+  assert.match(html,/여성 주인공/);assert.match(html,/V02 미선택/);assert.match(html,/V01 참고 이력/);
+  assert.match(html,/width="1024" height="1536"/);assert.match(html,/aria-label=".+크게 보기"/);
+  assert.doesNotMatch(protagonistArtwork({...art,state:'changed',message:'확인 필요'}),/<img/);
+  assert.doesNotMatch(protagonistArtwork({...art,image:{file:{id:'../../source'}}}),/<img/);
+  assert.equal(protagonistArtwork(undefined),'');
 });
 test('curated UI displays only its exact candidate image and keeps selection separate',()=>{
   const item={id:'battle',name:'Battle <script>',group:'Combat',reason:'Layout',adaptation:'Two skills',sourceSelected:false,image:{file:{id:'c'.repeat(24)},width:1672,height:941,label:'A'}};
