@@ -341,6 +341,7 @@ function readRoute(){
     gameLibrary.show(game);return;
   }
   gameLibrary.hide();document.title='악튜러스 · Remake';
+  if(returning&&!catalog.length)void refreshLibrary();
   $('arcturus-game').href=location.hash||'#collection=remake&category=work';
   if(returning)requestAnimationFrame(()=>window.scrollTo(0,arcturusScroll));
   const p=new URLSearchParams(location.hash.slice(1));if(p.has('document')){state={collection:'original',category:'docs',status:'',q:'',group:'',chapter:'',page:1,item:''};renderCategory();return openDocument(p.get('document'));}
@@ -591,4 +592,4 @@ async function refreshLibrary(){
 }
 $('refresh-library').onclick=()=>gameRoute(location.hash).game!=='arcturus'?gameLibrary.refresh():refreshLibrary();$('logout').hidden=localFilesOnly||location.hostname!=='remake.genesisframeworks.com';
 readRoute();
-await refreshLibrary();
+if(gameRoute(location.hash).game!=='uncharted-chronicle')await refreshLibrary();
