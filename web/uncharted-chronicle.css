@@ -1,4 +1,8 @@
 .chronicle-project { min-inline-size: 0; container-type: inline-size; }
+.chronicle-project .uc-heading h1 { font-family: inherit; font-weight: 600; line-height: 1.2; margin-block: 12px 16px; }
+.chronicle-direction p { line-height: 1.8; margin-block: 12px; }
+.chronicle-category-groups > section { margin-block: 32px; }
+.chronicle-category-groups h2 { line-height: 1.4; margin-block: 24px 16px; }
 #chronicle-categories .nav-button { min-height: 44px; white-space: nowrap; }
 #chronicle-categories { min-block-size: 0; overflow-y: auto; }
 .chronicle-nav-group > .eyebrow { padding-inline: 12px; margin-block: 16px 8px; }
