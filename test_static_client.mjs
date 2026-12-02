@@ -65,7 +65,7 @@ test('character lore groups each country with its own images, biography and labe
   const person=(id,nameKo,chapter,images)=>({id,nameKo,nameLatin:nameKo,chapter,roleKo:'배역',backgroundKo:'인물 배경',artworkStatusCounts:{},images});
   const lore={state:'ready',counts:{characters:6,publishedImages:5,currentWebImages:2},background:{confirmedKo:'공동 추방',hongJinAndJeonJiKo:'서로 다른 성격',draftSceneBeatsKo:['장면 초안'],draftDialogueKo:'대사 초안'},cast:[
     person('uc-hong-jin','홍진','조선 편',[{...image,status:'current-web-art'},{...portrait,status:'current-web-art'}]),
-    {...person('uc-port-017','전지','조선 편',[image,{...image,status:'candidate'}]),backgroundKo:'<script>draft</script>',nameAliases:['나옥선','나월'],artworkStatusCounts:{'user-accepted':1,delivered:1},story:{temperamentKo:'신중한 지력가',sceneDraftKo:'가짜 돛불',dialogueDraftKo:'배가 들어올 시간'}},
+    {...person('uc-port-017','전지','조선 편',[image,{...image,status:'candidate'}]),backgroundKo:'<script>draft</script>',nameAliases:['나옥선','나월'],artworkStatusCounts:{'user-accepted':1,delivered:1},story:{temperamentKo:'신중한 지력가',sceneDraftKo:'가짜 돛불',dialogueDraftKo:{홍진:'등불을 속이면',전지:'배가 들어올 시간'}}},
     {...person('uc-foreign-vice-captain','Christine J Gale','조선 편',[]),roleKo:'외국인 부두목',artworkStatusCounts:{candidate:2}},
     person('uc-juel','주엘','중국 편',[image,portrait]),person('uc-gam-jong','감종','중국 편',[image]),person('uc-yeo-yul','여율','중국 편',[image])],supersededCharacters:[{id:'old',formerNameKo:'고구',replacedBy:'uc-foreign-vice-captain'}]};
   const html=chronicleCharacterLore(lore);
@@ -78,7 +78,7 @@ test('character lore groups each country with its own images, biography and labe
   assert.doesNotMatch(html,/이름 미정|Christine J Gale \(Christine J Gale\)|role="tab"/);
   assert.match(joseon,/<h4>개별 장면·대사 · 초안<\/h4>/);for(const text of ['신중한 지력가','가짜 돛불','배가 들어올 시간']) assert.ok(joseon.includes(text));
   assert.match(html,/장면·대사 구상 · 초안/);assert.match(html,/고구 → Christine J Gale/);
-  assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|undefined/);
+  assert.match(html,/<strong>전지<\/strong>: 배가 들어올 시간/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|undefined|\[object Object\]/);
   assert.match(html,/width="1672" height="941"/);assert.match(html,/loading="lazy"/);
   assert.doesNotMatch(chronicleCharacterLore({state:'changed',message:'정본 확인 필요'}),/<img|data-character-id/);
   assert.equal(chronicleCharacterLore(undefined),'');
