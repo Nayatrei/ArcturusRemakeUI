@@ -11,6 +11,8 @@ const {chronicleCard,chronicleHref}=await import('./web/uncharted-chronicle.js')
 test('the independent game has its own top-level routes and safe defaults',async()=>{
   assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'ui'});
   assert.deepEqual(gameRoute(chronicleHref('direction')),{game:'uncharted-chronicle',section:'direction'});
+  assert.deepEqual(gameRoute(chronicleHref('gdd','7')),{game:'uncharted-chronicle',section:'gdd',chapter:'7'});
+  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=gdd&chapter=../../private'),{game:'uncharted-chronicle',section:'gdd',chapter:''});
   assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=portraits&item=original'),{game:'uncharted-chronicle',section:'ui'});
   assert.equal(gameRoute('#game=dk4&section=interface').game,'dk4');
   const html=await readFile(new URL('./web/index.html',import.meta.url),'utf8');
