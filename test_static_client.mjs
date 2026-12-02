@@ -7,7 +7,7 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
-const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets,characterRosterSummary,protagonistArtwork}=await import('./web/uncharted-chronicle.js');
+const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets,characterRosterSummary,protagonistArtwork,chronicleDevelopmentLog}=await import('./web/uncharted-chronicle.js');
 test('the independent game has its own top-level routes and safe defaults',async()=>{
   assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'overview'});
   assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=direction'),{game:'uncharted-chronicle',section:'overview'});
@@ -424,4 +424,15 @@ test('portrait comparison keeps the original and defaults to the declared curren
   assert.deepEqual(filterPortraits([person], { status: 'approved' }), []);
   assert.equal(client.registeredFileUrl({ url: 'https://example.com/portrait.png' }), '');
   assert.equal(client.registeredFileUrl({ id }), 'http://127.0.0.1:8899/files/' + id);
+});
+
+
+test('development records escape text and keep capture captions and verification states',()=>{
+  assert.equal(chronicleDevelopmentLog(null),'');
+  const html=chronicleDevelopmentLog({title:'Hong Jin',updated:'2026-12-02',entries:[{title:'<img onerror=bad>',date:'2026-12-02',status:'Play pending',decisions:['A & B'],implementation:'Not verified',verification:['compile only'],images:[{caption:'Trade <new>',width:1920,height:1080,file:{id:'a'.repeat(24)}}]}]});
+  assert.ok(!html.includes('<img onerror=bad>'));
+  assert.match(html,/&lt;img onerror=bad&gt;/);
+  assert.match(html,/<figcaption>Trade &lt;new&gt;<\/figcaption>/);
+  assert.match(html,/width="1920" height="1080" loading="lazy"/);
+  assert.match(html,/Play pending/);assert.match(html,/Not verified/);assert.match(html,/compile only/);
 });
