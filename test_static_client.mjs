@@ -39,7 +39,7 @@ test('working character roster distinguishes local imports, references and remot
   assert.doesNotMatch(characterRosterSummary({state:'changed',message:'등록 갱신 확인 필요'}),/194|77|체크인 완료/);
 });
 test('character part links preserve document routes and reject unrelated or conflicting targets',()=>{
-  for(const part of ['joseon','china']) assert.deepEqual(gameRoute(chronicleHref('characters','','',part)),{game:'uncharted-chronicle',section:'characters',chapter:'',part});
+  for(const part of ['joseon','china','castile']) assert.deepEqual(gameRoute(chronicleHref('characters','','',part)),{game:'uncharted-chronicle',section:'characters',chapter:'',part});
   for(const hash of ['#game=uncharted-chronicle&section=characters&part=../../private','#game=uncharted-chronicle&section=characters&part=joseon&chapter=10']) {
     assert.equal(gameRoute(hash).part,undefined);
   }
@@ -476,4 +476,17 @@ test('period country labels retain existing part links and match old or updated 
     const html=chronicleCharacterLore({...base,cast:[{id:'uc-hong-jin',nameKo:'홍진',nameLatin:'Jean Hong',chapter:yuldo,roleKo:'활빈당',backgroundKo:'항해',artworkStatusCounts:{},images:[]},{id:'uc-juel',nameKo:'주엘',nameLatin:'Juel',chapter:ming,roleKo:'책사',backgroundKo:'교역',artworkStatusCounts:{},images:[]}]});
     assert.match(html,/율도국 편/);assert.match(html,/명나라 편/);assert.match(html,/part=joseon/);assert.match(html,/part=china/);assert.equal((html.match(/<article\b/g)||[]).length,2);assert.doesNotMatch(html,/>조선 편|>중국 편/);
   }
+});
+
+
+test('Castile combines provisional names, retouch previews and scene drafts without approving artwork',()=>{
+  const names=['알론소 데 라만차','산초 판사','루시아 데 라 크루스'];
+  const cast=names.map((nameKo,index)=>({id:'web-castile-0'+(index+1),nameKo,nameLatin:'',chapter:'카스티야 편',roleKo:'배역',backgroundKo:'인물 배경',artworkStatusCounts:{'retouch-unconfirmed':1},images:[{file:{id:['d','e','f'][index].repeat(24)},status:'retouch-unconfirmed',usage:'poster',width:1672,height:941},{file:{id:'b'.repeat(24)},status:'candidate',usage:'poster',width:1672,height:941}]}));
+  cast[0].nameStatus='가칭';cast[0].shortNameKo='돈 알론소';
+  const html=chronicleCharacterLore({state:'ready',counts:{characters:3,publishedImages:0,currentWebImages:0,retouchImages:3},background:{},cast,chapterStories:{castile:{settingKo:'15세기 카스티야 창작 배경',settingStatus:'사용자 제안',draftScenes:[{title:'도입 · 초안',text:'구조와 보급'},{title:'홍진과의 조우 · 초안',text:'<script>bad</script>'}]}},supersededCharacters:[]});
+  assert.equal((html.match(/data-character-part=/g)||[]).length,1);assert.match(html,/id="chronicle-part-castile" tabindex="-1"/);assert.match(html,/part=castile/);
+  assert.equal((html.match(/data-character-id=/g)||[]).length,3);assert.equal((html.match(/<img /g)||[]).length,3);
+  assert.match(html,/이름 상태: 가칭/);assert.match(html,/별칭: 돈 알론소/);assert.match(html,/별도 리터치 시안 3장 \(외형 채택 미확인\)/);
+  assert.match(html,/<figcaption>[^<]+리터치 시안 · 외형 채택 미확인<\/figcaption>/);assert.doesNotMatch(html,/포스터 · 사용자 채택|이름 미정|part=joseon|part=china|<script>/);
+  for(const text of ['시대·배경 제안','도입 · 초안','홍진과의 조우 · 초안','&lt;script&gt;']) assert.ok(html.includes(text));
 });
