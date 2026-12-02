@@ -7,7 +7,7 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
-const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation}=await import('./web/uncharted-chronicle.js');
+const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets}=await import('./web/uncharted-chronicle.js');
 test('the independent game has its own top-level routes and safe defaults',async()=>{
   assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'overview'});
   assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=direction'),{game:'uncharted-chronicle',section:'overview'});
@@ -37,6 +37,17 @@ test('curated UI displays only its exact candidate image and keeps selection sep
   assert.match(html,/구성 후보/);assert.match(html,/신작 최종 채택은 별도/);
   assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|원작 이미지/);
   assert.doesNotMatch(chronicleCard({...item,image:{}}),/src=/);
+});
+test('voyage prioritizes town and market UI while fleet links every registered capture',()=>{
+  const ids=['battle','sea-trade','town','shipyard','chart','market-ledger','sailing','fleet-dock','battle-result'];
+  const data={items:ids.map(id=>({id,name:id,reason:'Layout',adaptation:'Adapt',sourceSelected:false,newProjectUseApproved:['town','market-ledger'].includes(id)})),fleet:{count:39,models:37,captures:118}};
+  const voyage=chronicleCategoryAssets(data,'voyage');
+  assert.ok(voyage.indexOf('id="chronicle-town"')<voyage.indexOf('id="chronicle-market-ledger"'));
+  assert.ok(voyage.indexOf('id="chronicle-market-ledger"')<voyage.indexOf('id="chronicle-sailing"'));
+  assert.match(voyage,/사용자 사용 허용/);assert.equal(data.items.find(i=>i.id==='town').sourceSelected,false);
+  assert.match(chronicleCategoryAssets(data,'fleet'),/캡처 118장 전체 보기/);
+  assert.match(chronicleCategoryAssets(data,'fleet'),/section=ships/);
+  assert.equal(chronicleCategoryAssets(data,'city'),'');
 });
 const {filterPortraits,portraitVersions,portraitPair}=await import('./web/dk4-portraits.js');
 const {artworkHref,artworkView,filterArtwork,artworkPair,artworkState}=await import('./web/dk4-artwork.js');

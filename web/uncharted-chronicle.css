@@ -15,6 +15,7 @@
 .chronicle-category-grid span { color: var(--gold); }
 .chronicle-card figure { margin: 0 20px 20px; }
 .chronicle-card figcaption { margin-block-end: 8px; color: var(--muted); }
+.chronicle-captures > summary { padding: 16px 20px; cursor: pointer; color: var(--gold); min-block-size: 44px; }
 .chronicle-gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-block: 24px 48px; }
 .chronicle-card { min-inline-size: 0; border: 1px solid var(--line); background: var(--panel); }
 .chronicle-card > header, .chronicle-copy { padding: 20px; }
