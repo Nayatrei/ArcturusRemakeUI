@@ -24,6 +24,8 @@ test('project categories cover the GDD topics without changing canonical chapter
   assert.deepEqual(items.flatMap(i=>i.chapters||[]).sort((a,b)=>a-b),Array.from({length:15},(_,i)=>i+1));
   assert.deepEqual(gameRoute(chronicleHref('city','6')),{game:'uncharted-chronicle',section:'city',chapter:'6'});
   assert.deepEqual(gameRoute(chronicleHref('ships')),{game:'uncharted-chronicle',section:'ships'});
+  assert.deepEqual(gameRoute(chronicleHref('characters','2','cast-ab')),{game:'uncharted-chronicle',section:'characters',chapter:'2',doc:'cast-ab'});
+  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=characters&doc=../../secret'),{game:'uncharted-chronicle',section:'characters',chapter:''});
   const nav=chronicleNavigation('city');
   assert.equal((nav.match(/aria-current="page"/g)||[]).length,1);
   assert.match(nav,/도시·건물·투자/);assert.match(nav,/제작 자료/);

@@ -57,7 +57,7 @@ export function createGameLibrary(root){
     stop();route=next;const current=revision;
     if(next.game==='uncharted-chronicle'){
       void applyVoyageSkin(undefined);
-      if(previous?.game!==next.game||previous?.section!==next.section)window.scrollTo(0,0);
+      if(previous?.game!==next.game||previous?.section!==next.section||previous?.doc!==next.doc)window.scrollTo(0,0);
       await chronicleProject.show(root,next);return;
     }
     if(!data)root.innerHTML=header()+'<div class="game-loading"><progress aria-label="대항해시대4 자료 불러오는 중"></progress></div>';
