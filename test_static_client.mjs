@@ -7,7 +7,7 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
-const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets,characterRosterSummary,protagonistArtwork,chronicleDevelopmentLog}=await import('./web/uncharted-chronicle.js');
+const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets,characterRosterSummary,protagonistArtwork,chronicleDevelopmentLog,chronicleCharacterLore}=await import('./web/uncharted-chronicle.js');
 test('the independent game has its own top-level routes and safe defaults',async()=>{
   assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'overview'});
   assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=direction'),{game:'uncharted-chronicle',section:'overview'});
@@ -50,6 +50,20 @@ test('protagonist artwork uses the registered current candidate and never falls 
   assert.doesNotMatch(protagonistArtwork({...art,state:'changed',message:'확인 필요'}),/<img/);
   assert.doesNotMatch(protagonistArtwork({...art,image:{file:{id:'../../source'}}}),/<img/);
   assert.equal(protagonistArtwork(undefined),'');
+});
+test('character lore keeps confirmed casting, draft scenes and selected images distinct',()=>{
+  const image={file:{id:'a'.repeat(24)},status:'user-accepted',usage:'poster',width:1672,height:941};
+  const lore={state:'ready',counts:{characters:2,publishedImages:1,currentWebImages:2},background:{confirmedKo:'공동 추방',hongJinAndJeonJiKo:'서로 다른 성격',draftSceneBeatsKo:['장면 초안'],draftDialogueKo:'대사 초안'},cast:[
+    {id:'uc-port-017',nameKo:'전지',nameLatin:'Jeon Ji',chapter:'조선 편',roleKo:'책사',backgroundKo:'<script>draft</script>',nameAliases:['나옥선','나월'],artworkStatusCounts:{'user-accepted':1,delivered:1},images:[image,{...image,status:'candidate'}]},
+    {id:'uc-foreign-vice-captain',nameKo:'외국인 부두목',nameLatin:'Foreign Vice Captain',chapter:'조선 편',roleKo:'부두목',backgroundKo:'해도',nameStatus:'role label',artworkStatusCounts:{candidate:2},images:[]}],supersededCharacters:[{id:'old',formerNameKo:'고구',replacedBy:'uc-foreign-vice-captain'}]};
+  const html=chronicleCharacterLore(lore);
+  assert.equal((html.match(/<img /g)||[]).length,1);assert.match(html,/사용자 채택/);assert.match(html,/선택 미확인/);
+  assert.match(html,/나옥선 → 나월 → 전지/);assert.match(html,/이름 미정 · 역할명/);
+  assert.match(html,/장면·대사 구상 · 초안/);assert.match(html,/고구 → 외국인 부두목/);
+  assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|undefined/);
+  assert.match(html,/width="1672" height="941"/);assert.match(html,/loading="lazy"/);
+  assert.doesNotMatch(chronicleCharacterLore({state:'changed',message:'정본 확인 필요'}),/<img|data-character-id/);
+  assert.equal(chronicleCharacterLore(undefined),'');
 });
 test('curated UI displays only its exact candidate image and keeps selection separate',()=>{
   const item={id:'battle',name:'Battle <script>',group:'Combat',reason:'Layout',adaptation:'Two skills',sourceSelected:false,image:{file:{id:'c'.repeat(24)},width:1672,height:941,label:'A'}};

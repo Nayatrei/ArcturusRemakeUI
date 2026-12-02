@@ -26,6 +26,7 @@
 .chronicle-protagonist figure:first-of-type { max-inline-size: 48rem; }
 .chronicle-protagonist .chronicle-image { aspect-ratio: auto; }
 .chronicle-protagonist .chronicle-image img { block-size: auto; }
+.chronicle-character-lore > article { margin-block: 32px; }
 .chronicle-copy p { margin-block: 0 16px; }
 .chronicle-copy h3 { font-size: 1rem; margin-block: 0 8px; }
 .chronicle-direction, .chronicle-deferred { max-inline-size: 80ch; }
