@@ -7,7 +7,7 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
-const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets}=await import('./web/uncharted-chronicle.js');
+const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets,characterRosterSummary}=await import('./web/uncharted-chronicle.js');
 test('the independent game has its own top-level routes and safe defaults',async()=>{
   assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'overview'});
   assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=direction'),{game:'uncharted-chronicle',section:'overview'});
@@ -25,10 +25,18 @@ test('project categories cover the GDD topics without changing canonical chapter
   assert.deepEqual(gameRoute(chronicleHref('city','6')),{game:'uncharted-chronicle',section:'city',chapter:'6'});
   assert.deepEqual(gameRoute(chronicleHref('ships')),{game:'uncharted-chronicle',section:'ships'});
   assert.deepEqual(gameRoute(chronicleHref('characters','2','cast-ab')),{game:'uncharted-chronicle',section:'characters',chapter:'2',doc:'cast-ab'});
+  assert.deepEqual(gameRoute(chronicleHref('characters','','character-roster')),{game:'uncharted-chronicle',section:'characters',chapter:'',doc:'character-roster'});
   assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=characters&doc=../../secret'),{game:'uncharted-chronicle',section:'characters',chapter:''});
   const nav=chronicleNavigation('city');
   assert.equal((nav.match(/aria-current="page"/g)||[]).length,1);
   assert.match(nav,/도시·건물·투자/);assert.match(nav,/제작 자료/);
+});
+test('working character roster distinguishes local imports, references and remote integration',()=>{
+  const html=characterRosterSummary({state:'ready',counts:{characters:194,regions:13,images:201,reviewOnlyImages:124,unassignedSourceCards:5},unityImportedImages:77,remoteStatus:'원격 체크인 대기',currentNames:[{nameKo:'메테 홀스트',nameLatin:'Mette Holst',roleKo:'함상 총병 분대장'}]});
+  assert.match(html,/194명 \/ 13개 제작 지역/);assert.match(html,/이미지 77장/);assert.match(html,/재설계 비교용 124장/);
+  assert.match(html,/원격 체크인 대기/);assert.match(html,/doc=character-roster/);assert.match(html,/메테 홀스트/);
+  assert.equal(characterRosterSummary(undefined),'');
+  assert.doesNotMatch(characterRosterSummary({state:'changed',message:'등록 갱신 확인 필요'}),/194|77|체크인 완료/);
 });
 test('curated UI displays only its exact candidate image and keeps selection separate',()=>{
   const item={id:'battle',name:'Battle <script>',group:'Combat',reason:'Layout',adaptation:'Two skills',sourceSelected:false,image:{file:{id:'c'.repeat(24)},width:1672,height:941,label:'A'}};

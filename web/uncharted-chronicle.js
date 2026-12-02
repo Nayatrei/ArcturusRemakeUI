@@ -1,4 +1,4 @@
-import { readJson, registeredFileUrl } from './data-source.js';
+import { readJson, registeredFileUrl, sourceUrl } from './data-source.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 export const chronicleCategories = [
@@ -9,7 +9,7 @@ export const chronicleCategories = [
 const categories = chronicleCategories.flatMap(group => group.items);
 const category = section => categories.find(item => item.id === section);
 const isDocument = section => section === 'gdd' || Boolean(category(section)?.chapters);
-const characterDocuments = ['regional-cast','cast-ab'];
+const characterDocuments = ['character-roster','regional-cast','cast-ab'];
 export const chronicleHref = (section = 'overview', chapter = '', doc = '') => '#game=uncharted-chronicle&section=' + (category(section) ? section : 'overview') + (isDocument(section) && /^\d{1,2}$/.test(chapter) ? '&chapter=' + Number(chapter) : '') + (section === 'characters' && characterDocuments.includes(doc) ? '&doc=' + doc : '');
 export function chronicleNavigation(section) {
   return chronicleCategories.map(group=>`<div class="chronicle-nav-group"><p class="eyebrow">${escape(group.group)}</p><ul class="navigation-list">${group.items.map(item=>`<li><a class="nav-button" data-section="${item.id}" href="${chronicleHref(item.id)}"${section === item.id ? ' aria-current="page"' : ''}>${escape(item.name)}</a></li>`).join('')}</ul></div>`).join('');
@@ -18,8 +18,13 @@ export function chronicleRoute(params) {
   const section = category(params.get('section')) ? params.get('section') : 'overview';
   return {game:'uncharted-chronicle', section, ...(isDocument(section) ? {chapter:/^\d{1,2}$/.test(params.get('chapter') || '') ? String(Number(params.get('chapter'))) : ''} : {}), ...(section === 'characters' && characterDocuments.includes(params.get('doc')) ? {doc:params.get('doc')} : {})};
 }
+export function characterRosterSummary(roster) {
+  if (!roster) return '';
+  if (roster.state !== 'ready') return `<p role="status">${escape(roster.message)}</p>`;
+  return `<section><h2>현재 작업 명단 · ${roster.counts.characters}명 / ${roster.counts.regions}개 제작 지역</h2><p>현재 이름·배역은 아래 제작 명단과 인물별 Character.json을 기준으로 확인합니다. 기존 지역 검토안은 제안 이력으로 보존합니다.</p><p>캐릭터팀 로컬 Unity 검증 기록: 이미지 ${roster.unityImportedImages}장 가져오기 · 재설계 비교용 ${roster.counts.reviewOnlyImages}장 · 원화 전체 ${roster.counts.images}장. 정체 미정 원자료 카드 ${roster.counts.unassignedSourceCards}개는 이름·배역을 비워 둡니다.</p><p>${escape(roster.remoteStatus)} · 원격 통합 완료와 구분합니다.</p><p>${roster.currentNames.map(person=>`${escape(person.nameKo)} (${escape(person.nameLatin)}) · ${escape(person.roleKo)}`).join(' / ')}</p><div class="uc-actions"><a href="${chronicleHref('characters','','character-roster')}">한·영 작업 명단 읽기 ↗</a>${registeredFileUrl(roster.catalogFile)?`<a href="${escape(registeredFileUrl(roster.catalogFile))}" target="_blank" rel="noopener">제작 카탈로그 JSON ↗</a>`:''}${registeredFileUrl(roster.verificationFile)?`<a href="${escape(registeredFileUrl(roster.verificationFile))}" target="_blank" rel="noopener">캐릭터팀 검증 기록 ↗</a>`:''}</div></section>`;
+}
 function characterReferences(data, route) {
-  return `<section><h2>캐릭터팀 지역·명단 검토</h2><p>지역과 배역의 기획 초안입니다. 기존 자료 카드·배역 자리·신작 고유 인물 수와 원화 채택은 구분합니다.</p><ul>${(data.characterReview || []).map(note=>`<li>${escape(note)}</li>`).join('')}</ul><ul class="chronicle-category-grid">${(data.documents || []).map(doc=>`<li><a href="${chronicleHref('characters','',doc.id)}"${route.doc===doc.id?' aria-current="page"':''}><h3>${escape(doc.title)}</h3><p>${escape(doc.summary)}</p><span>${escape(doc.status)}</span></a></li>`).join('')}</ul>${route.doc?`<p><a href="${chronicleHref('characters')}">홍길동·전세계 인물 계획으로 ↗</a></p>`:''}</section>`;
+  return `${characterRosterSummary(data.characterRoster)}<section><h2>캐릭터팀 지역·명단 검토</h2><p>지역과 배역의 기획 초안입니다. 기존 자료 카드·배역 자리·신작 고유 인물 수와 원화 채택은 구분합니다.</p><ul>${(data.characterReview || []).map(note=>`<li>${escape(note)}</li>`).join('')}</ul><ul class="chronicle-category-grid">${(data.documents || []).map(doc=>`<li><a href="${chronicleHref('characters','',doc.id)}"${route.doc===doc.id?' aria-current="page"':''}><h3>${escape(doc.title)}</h3><p>${escape(doc.summary)}</p><span>${escape(doc.status)}</span></a></li>`).join('')}</ul>${route.doc?`<p><a href="${chronicleHref('characters')}">홍길동·전세계 인물 계획으로 ↗</a></p>`:''}</section>`;
 }
 export function chronicleOverview(data) {
   return `<section class="chronicle-direction"><h2>항해의 성과가 항구와 함대를 키우는 게임</h2><p>PC 패키지 해양 전략 RPG. 3D 바다·함선과 2D 아이소메트릭 도시를 연결합니다. 건물 위치를 직접 지정하기보다 투자 분야를 골라 빈 육각 도시가 성장하는 모습을 만듭니다.</p><p>첫 시나리오는 홍길동과 동료부터 구체화합니다. 주인공 10명·전체 인물 200~300명은 확장 목표이며, 현재 작업 이후의 차별화 기획입니다.</p></section><div class="chronicle-category-groups">${chronicleCategories.map(group=>`<section><h2>${escape(group.group)}</h2><ul class="chronicle-category-grid">${group.items.filter(item=>item.id!=='overview').map(item=>`<li><a href="${chronicleHref(item.id)}"><h3>${escape(item.name)}</h3><p>${escape(item.description)}</p>${item.id==='ui'?`<span>${data.counts.included}개 화면 후보</span>`:item.id==='ships'?`<span>원화 ${data.fleet?.count||0}개 · 모델 ${data.fleet?.models||0}개</span>`:item.id==='gdd'?'<span>v0.1 · 전체 16장</span>':''}</a></li>`).join('')}</ul></section>`).join('')}</div>`;
@@ -71,7 +76,7 @@ export async function renderChronicleGdd(root, gdd, route, current) {
     wrapper.setAttribute('role','region'); wrapper.setAttribute('aria-label',`GDD 표 ${i+1} · 가로 스크롤`);
     table.before(wrapper); wrapper.append(table);
   });
-  article.querySelectorAll('a').forEach(a => { if (/^https?:/.test(a.href)) { a.target = '_blank'; a.rel = 'noopener'; } });
+  article.querySelectorAll('a').forEach(a => { if (/^\/files\/[a-f0-9]{24}$/.test(a.getAttribute('href')||'')) a.href=sourceUrl(a.getAttribute('href')); if (/^https?:/.test(a.href)) { a.target = '_blank'; a.rel = 'noopener'; } });
   if (route.chapter !== '' && headings[Number(route.chapter)]?.parentElement === article) requestAnimationFrame(() => {
     if (!current()) return;
     headings[Number(route.chapter)].scrollIntoView({block:'start'}); headings[Number(route.chapter)].focus({preventScroll:true});
