@@ -38,6 +38,14 @@ test('working character roster distinguishes local imports, references and remot
   assert.equal(characterRosterSummary(undefined),'');
   assert.doesNotMatch(characterRosterSummary({state:'changed',message:'등록 갱신 확인 필요'}),/194|77|체크인 완료/);
 });
+test('character part links preserve document routes and reject unrelated or conflicting targets',()=>{
+  for(const part of ['joseon','china']) assert.deepEqual(gameRoute(chronicleHref('characters','','',part)),{game:'uncharted-chronicle',section:'characters',chapter:'',part});
+  for(const hash of ['#game=uncharted-chronicle&section=characters&part=../../private','#game=uncharted-chronicle&section=characters&part=joseon&chapter=10']) {
+    assert.equal(gameRoute(hash).part,undefined);
+  }
+  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=characters&part=china&doc=cast-ab'),{game:'uncharted-chronicle',section:'characters',chapter:'',doc:'cast-ab'});
+  assert.equal(gameRoute(chronicleHref('gdd','','','china')).part,undefined);
+});
 test('protagonist artwork uses the registered current candidate and never falls back to history',()=>{
   const related={state:'ready',title:'정면 대화 초상 V06',description:'최신 제작본',caption:'정면',image:{file:{id:'e'.repeat(24)},width:1122,height:1402}};
   const art={state:'ready',title:'홍진 <최신 원화>',description:'여성 주인공',caption:'사용자 첨부 · V02 탈락',image:{file:{id:'d'.repeat(24)},width:1280,height:720},related:[related]};
@@ -51,15 +59,25 @@ test('protagonist artwork uses the registered current candidate and never falls 
   assert.doesNotMatch(protagonistArtwork({...art,image:{file:{id:'../../source'}}}),/<img/);
   assert.equal(protagonistArtwork(undefined),'');
 });
-test('character lore keeps confirmed casting, draft scenes and selected images distinct',()=>{
+test('character lore groups each country with its own images, biography and labeled drafts',()=>{
   const image={file:{id:'a'.repeat(24)},status:'user-accepted',usage:'poster',width:1672,height:941};
-  const lore={state:'ready',counts:{characters:2,publishedImages:1,currentWebImages:2},background:{confirmedKo:'공동 추방',hongJinAndJeonJiKo:'서로 다른 성격',draftSceneBeatsKo:['장면 초안'],draftDialogueKo:'대사 초안'},cast:[
-    {id:'uc-port-017',nameKo:'전지',nameLatin:'Jeon Ji',chapter:'조선 편',roleKo:'책사',backgroundKo:'<script>draft</script>',nameAliases:['나옥선','나월'],artworkStatusCounts:{'user-accepted':1,delivered:1},images:[image,{...image,status:'candidate'}]},
-    {id:'uc-foreign-vice-captain',nameKo:'외국인 부두목',nameLatin:'Foreign Vice Captain',chapter:'조선 편',roleKo:'부두목',backgroundKo:'해도',nameStatus:'role label',artworkStatusCounts:{candidate:2},images:[]}],supersededCharacters:[{id:'old',formerNameKo:'고구',replacedBy:'uc-foreign-vice-captain'}]};
+  const portrait={...image,usage:'dialogue-bust',width:1122,height:1402};
+  const person=(id,nameKo,chapter,images)=>({id,nameKo,nameLatin:nameKo,chapter,roleKo:'배역',backgroundKo:'인물 배경',artworkStatusCounts:{},images});
+  const lore={state:'ready',counts:{characters:6,publishedImages:5,currentWebImages:2},background:{confirmedKo:'공동 추방',hongJinAndJeonJiKo:'서로 다른 성격',draftSceneBeatsKo:['장면 초안'],draftDialogueKo:'대사 초안'},cast:[
+    person('uc-hong-jin','홍진','조선 편',[{...image,status:'current-web-art'},{...portrait,status:'current-web-art'}]),
+    {...person('uc-port-017','전지','조선 편',[image,{...image,status:'candidate'}]),backgroundKo:'<script>draft</script>',nameAliases:['나옥선','나월'],artworkStatusCounts:{'user-accepted':1,delivered:1},story:{temperamentKo:'신중한 지력가',sceneDraftKo:'가짜 돛불',dialogueDraftKo:'배가 들어올 시간'}},
+    {...person('uc-foreign-vice-captain','Christine J Gale','조선 편',[]),roleKo:'외국인 부두목',artworkStatusCounts:{candidate:2}},
+    person('uc-juel','주엘','중국 편',[image,portrait]),person('uc-gam-jong','감종','중국 편',[image]),person('uc-yeo-yul','여율','중국 편',[image])],supersededCharacters:[{id:'old',formerNameKo:'고구',replacedBy:'uc-foreign-vice-captain'}]};
   const html=chronicleCharacterLore(lore);
-  assert.equal((html.match(/<img /g)||[]).length,1);assert.match(html,/사용자 채택/);assert.match(html,/선택 미확인/);
-  assert.match(html,/나옥선 → 나월 → 전지/);assert.match(html,/이름 미정 · 역할명/);
-  assert.match(html,/장면·대사 구상 · 초안/);assert.match(html,/고구 → 외국인 부두목/);
+  const joseon=html.split('data-character-part="joseon"')[1].split('data-character-part="china"')[0], china=html.split('data-character-part="china"')[1];
+  assert.equal((joseon.match(/data-character-id=/g)||[]).length,3);assert.equal((china.match(/data-character-id=/g)||[]).length,3);
+  assert.equal((html.match(/<img /g)||[]).length,7);assert.equal((joseon.match(/<img /g)||[]).length,3);assert.equal((china.match(/<img /g)||[]).length,4);
+  assert.match(html,/part=joseon/);assert.match(html,/part=china/);assert.match(html,/id="chronicle-part-china" tabindex="-1"/);
+  assert.doesNotMatch(joseon,/data-character-id="uc-juel"/);assert.doesNotMatch(china,/data-character-id="uc-hong-jin"|공동 추방|가짜 돛불/);
+  assert.match(html,/사용자 채택/);assert.match(html,/선택 미확인/);assert.match(html,/나옥선 → 나월 → 전지/);
+  assert.doesNotMatch(html,/이름 미정|Christine J Gale \(Christine J Gale\)|role="tab"/);
+  assert.match(joseon,/<h4>개별 장면·대사 · 초안<\/h4>/);for(const text of ['신중한 지력가','가짜 돛불','배가 들어올 시간']) assert.ok(joseon.includes(text));
+  assert.match(html,/장면·대사 구상 · 초안/);assert.match(html,/고구 → Christine J Gale/);
   assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|undefined/);
   assert.match(html,/width="1672" height="941"/);assert.match(html,/loading="lazy"/);
   assert.doesNotMatch(chronicleCharacterLore({state:'changed',message:'정본 확인 필요'}),/<img|data-character-id/);
