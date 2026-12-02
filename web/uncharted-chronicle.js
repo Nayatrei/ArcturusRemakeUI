@@ -26,8 +26,12 @@ export function characterRosterSummary(roster) {
 export function protagonistArtwork(art) {
   if (!art) return '';
   if (art.state !== 'ready' || !registeredFileUrl(art.image?.file)) return `<p role="status">${escape(art.message || '주인공 원화 연결 확인 필요')}</p>`;
-  const url=registeredFileUrl(art.image.file);
-  return `<section class="chronicle-protagonist"><h2>${escape(art.title)}</h2><p>${escape(art.description)}</p><figure><a class="chronicle-image" href="${escape(url)}" target="_blank" rel="noopener" aria-label="${escape(art.title)} 크게 보기"><img crossorigin="anonymous" src="${escape(url)}" width="${Number(art.image.width)}" height="${Number(art.image.height)}" alt="${escape(art.title)} · 연안 전신 V02" decoding="async"></a><figcaption>${escape(art.caption)}</figcaption></figure></section>`;
+  const figure=(item,secondary=false)=>{
+    const url=registeredFileUrl(item.image?.file);
+    if (item.state!=='ready' || !url) return `<p role="status">${escape(item.message || '관련 원화 연결 확인 필요')}</p>`;
+    return `<figure><a class="chronicle-image" href="${escape(url)}" target="_blank" rel="noopener" aria-label="${escape(item.title)} 크게 보기"><img crossorigin="anonymous" src="${escape(url)}" width="${Number(item.image.width)}" height="${Number(item.image.height)}" alt="${escape(item.title)}"${secondary?' loading="lazy"':''} decoding="async"></a><figcaption>${escape(item.caption)}</figcaption></figure>`;
+  };
+  return `<section class="chronicle-protagonist"><h2>${escape(art.title)}</h2><p>${escape(art.description)}</p>${figure(art)}${(art.related || []).map(item=>`<h3>${escape(item.title || '관련 원화')}</h3>${item.description?`<p>${escape(item.description)}</p>`:''}${figure(item,true)}`).join('')}</section>`;
 }
 function characterReferences(data, route) {
   return `${protagonistArtwork(data.protagonistArtwork)}${characterRosterSummary(data.characterRoster)}<section><h2>캐릭터팀 지역·명단 검토</h2><p>지역과 배역의 기획 초안입니다. 기존 자료 카드·배역 자리·신작 고유 인물 수와 원화 채택은 구분합니다.</p><ul>${(data.characterReview || []).map(note=>`<li>${escape(note)}</li>`).join('')}</ul><ul class="chronicle-category-grid">${(data.documents || []).map(doc=>`<li><a href="${chronicleHref('characters','',doc.id)}"${route.doc===doc.id?' aria-current="page"':''}><h3>${escape(doc.title)}</h3><p>${escape(doc.summary)}</p><span>${escape(doc.status)}</span></a></li>`).join('')}</ul>${route.doc?`<p><a href="${chronicleHref('characters')}">홍진·전세계 인물 계획으로 ↗</a></p>`:''}</section>`;
