@@ -1,5 +1,16 @@
 .chronicle-project { min-inline-size: 0; container-type: inline-size; }
 #chronicle-categories .nav-button { min-height: 44px; white-space: nowrap; }
+#chronicle-categories { min-block-size: 0; overflow-y: auto; }
+.chronicle-nav-group > .eyebrow { padding-inline: 12px; margin-block: 16px 8px; }
+.chronicle-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; list-style: none; padding: 0; }
+.chronicle-category-grid a { display: block; block-size: 100%; padding: 20px; border: 1px solid var(--line); color: var(--text); }
+.chronicle-category-grid > li:only-child { grid-column: 1 / -1; }
+.chronicle-fleet-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.chronicle-category-grid h3 { margin: 0 0 12px; }
+.chronicle-category-grid p { color: var(--muted); }
+.chronicle-category-grid span { color: var(--gold); }
+.chronicle-card figure { margin: 0 20px 20px; }
+.chronicle-card figcaption { margin-block-end: 8px; color: var(--muted); }
 .chronicle-gallery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-block: 24px 48px; }
 .chronicle-card { min-inline-size: 0; border: 1px solid var(--line); background: var(--panel); }
 .chronicle-card > header, .chronicle-copy { padding: 20px; }
@@ -15,6 +26,13 @@
 .chronicle-project .uc-table-scroll:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (min-width: 1100px) { .chronicle-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .chronicle-project .uc-toc { max-block-size: 18rem; overflow-y: auto; } }
+@media (max-width: 800px) {
+  #chronicle-categories { display: flex; flex-direction: row; overflow-x: auto; overflow-y: hidden; gap: 8px; }
+  .chronicle-nav-group, .chronicle-nav-group .navigation-list { display: contents; }
+  .chronicle-nav-group > .eyebrow { display: none; }
+  .chronicle-nav-group li { flex: none; }
+  .chronicle-category-grid { grid-template-columns: minmax(0,1fr); }
+}
 @container (min-width: 850px) {
   .chronicle-project .uc-gdd-layout { grid-template-columns: 210px minmax(0, 1fr); }
   .chronicle-project .uc-toc { position: sticky; inset-block-start: 20px; max-block-size: 85dvh; overflow-y: auto; }

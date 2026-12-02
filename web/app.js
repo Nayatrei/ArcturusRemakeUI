@@ -7,6 +7,7 @@ import { craftedWork, comparisonViews, inPropCategory } from './crafted-work.js'
 import { attachArtworkChoices, resetArtworkSelections, sourceArtwork } from './artwork-selection.js';
 import { attachModelFeedback } from './model-feedback.js';
 import { createGameLibrary, gameRoute } from './game-library.js';
+import { chronicleNavigation } from './uncharted-chronicle.js';
 
 const $=id=>document.getElementById(id);
 const categories={
@@ -327,9 +328,16 @@ function readRoute(){
     } else {
       history.replaceState({...history.state,arcturusReturn:{hash:arcturusLink.hash,y:arcturusScroll}},'');
     }
-    document.querySelector('.searchbox').hidden=true;document.title=(chronicle?'Uncharted Chronicle':'대항해시대4')+' · Remake';
+    document.querySelector('.searchbox').hidden=true;document.title=(chronicle?'언차티드 크로니클':'대항해시대4')+' · Remake';
     $('game-categories').querySelectorAll('a').forEach(link=>link.setAttribute('aria-current',link.dataset.section===game.section?'page':'false'));
-    $('chronicle-categories').querySelectorAll('a').forEach(link=>link.setAttribute('aria-current',link.dataset.section===game.section?'page':'false'));
+    if(chronicle){
+      const navigation=$('chronicle-categories');navigation.innerHTML=chronicleNavigation(game.section);
+      const selected=navigation.querySelector('[aria-current="page"]');
+      if(selected&&navigation.scrollWidth>navigation.clientWidth){
+        const selectedBox=selected.getBoundingClientRect(),navBox=navigation.getBoundingClientRect();
+        navigation.scrollLeft+=selectedBox.left-navBox.left-(navigation.clientWidth-selectedBox.width)/2;
+      }
+    }
     gameLibrary.show(game);return;
   }
   gameLibrary.hide();document.title='악튜러스 · Remake';

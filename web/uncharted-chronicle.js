@@ -1,10 +1,28 @@
 import { readJson, registeredFileUrl } from './data-source.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-export const chronicleHref = (section = 'ui', chapter = '') => '#game=uncharted-chronicle&section=' + (['direction','gdd'].includes(section) ? section : 'ui') + (section === 'gdd' && /^\d{1,2}$/.test(chapter) ? '&chapter=' + Number(chapter) : '');
+export const chronicleCategories = [
+  {group:'프로젝트',items:[{id:'overview',name:'프로젝트 개요',description:'PC 패키지 · 3D 항해와 2D 도시'},{id:'gdd',name:'초기 GDD',description:'16개 장으로 정리한 설계 원문'}]},
+  {group:'게임 기획',items:[{id:'city',name:'도시·건물·투자',description:'육각 자동 성장과 건물 10종',chapters:[3,4,5,6,7]},{id:'voyage',name:'항해·교역',description:'원정 루프와 세계 항로망',chapters:[1,2,8]},{id:'fleet',name:'함대·해전',description:'함선 2스킬과 참모·함장 구조',chapters:[9]},{id:'characters',name:'캐릭터·서사',description:'홍길동·동료와 전세계 인물 계획',chapters:[10,11]}]},
+  {group:'제작 자료',items:[{id:'ui',name:'UI 원화',description:'선별한 신작 화면 구성 후보'},{id:'ships',name:'함선·해양괴수',description:'새 원화와 Unity 모델 캡처'},{id:'production',name:'제작·검증 계획',description:'UI 연결·단계별 제작·데이터 기준',chapters:[12,13,14,15]}]}
+];
+const categories = chronicleCategories.flatMap(group => group.items);
+const category = section => categories.find(item => item.id === section);
+const isDocument = section => section === 'gdd' || Boolean(category(section)?.chapters);
+export const chronicleHref = (section = 'overview', chapter = '') => '#game=uncharted-chronicle&section=' + (category(section) ? section : 'overview') + (isDocument(section) && /^\d{1,2}$/.test(chapter) ? '&chapter=' + Number(chapter) : '');
+export function chronicleNavigation(section) {
+  return chronicleCategories.map(group=>`<div class="chronicle-nav-group"><p class="eyebrow">${escape(group.group)}</p><ul class="navigation-list">${group.items.map(item=>`<li><a class="nav-button" data-section="${item.id}" href="${chronicleHref(item.id)}"${section === item.id ? ' aria-current="page"' : ''}>${escape(item.name)}</a></li>`).join('')}</ul></div>`).join('');
+}
 export function chronicleRoute(params) {
-  const section = ['direction','gdd'].includes(params.get('section')) ? params.get('section') : 'ui';
-  return {game:'uncharted-chronicle', section, ...(section === 'gdd' ? {chapter:/^\d{1,2}$/.test(params.get('chapter') || '') ? String(Number(params.get('chapter'))) : ''} : {})};
+  const section = category(params.get('section')) ? params.get('section') : 'overview';
+  return {game:'uncharted-chronicle', section, ...(isDocument(section) ? {chapter:/^\d{1,2}$/.test(params.get('chapter') || '') ? String(Number(params.get('chapter'))) : ''} : {})};
+}
+export function chronicleOverview(data) {
+  return `<section class="chronicle-direction"><h2>항해의 성과가 항구와 함대를 키우는 게임</h2><p>PC 패키지 해양 전략 RPG. 3D 바다·함선과 2D 아이소메트릭 도시를 연결합니다. 건물 위치를 직접 지정하기보다 투자 분야를 골라 빈 육각 도시가 성장하는 모습을 만듭니다.</p><p>첫 시나리오는 홍길동과 동료부터 구체화합니다. 주인공 10명·전체 인물 200~300명은 확장 목표이며, 현재 작업 이후의 차별화 기획입니다.</p></section><div class="chronicle-category-groups">${chronicleCategories.map(group=>`<section><h2>${escape(group.group)}</h2><ul class="chronicle-category-grid">${group.items.filter(item=>item.id!=='overview').map(item=>`<li><a href="${chronicleHref(item.id)}"><h3>${escape(item.name)}</h3><p>${escape(item.description)}</p>${item.id==='ui'?`<span>${data.counts.included}개 화면 후보</span>`:item.id==='ships'?`<span>원화 ${data.fleet?.count||0}개 · 모델 ${data.fleet?.models||0}개</span>`:item.id==='gdd'?'<span>v0.1 · 전체 16장</span>':''}</a></li>`).join('')}</ul></section>`).join('')}</div>`;
+}
+function fleetCards(data) {
+  const pane = (image,name,label) => image ? `<figure><figcaption>${label}</figcaption><a class="chronicle-image" href="${escape(registeredFileUrl(image.file))}" target="_blank" rel="noopener"><img crossorigin="anonymous" src="${escape(registeredFileUrl(image.file))}" width="${image.width}" height="${image.height}" alt="${escape(name+' '+label)}" loading="lazy" decoding="async"></a></figure>` : '';
+  return `<section><h2>함선과 해양괴수 제작 자료</h2><p>새로 만든 원화 ${data.fleet.count}개와 Unity 모델 캡처 ${data.fleet.models}개를 연결했습니다. 신작 구성 후보로 분류하며 원화 선택과 모델·게임 적용 상태는 별도로 봅니다.</p><div class="chronicle-gallery">${data.fleet.items.map(item=>`<article class="chronicle-card"><header class="chronicle-fleet-head"><div><p class="portrait-meta">${escape(item.kind)}</p><h2>${escape(item.name)}</h2></div>${item.size ? `<span class="ship-size-pill">${escape(item.size)}</span>` : ""}</header>${pane(item.image,item.name,'새 원화')}${pane(item.model,item.name,'Unity 모델 캡처')}</article>`).join('')}</div></section>`;
 }
 export function chronicleCard(item) {
   const url = registeredFileUrl(item.image?.file);
@@ -12,11 +30,6 @@ export function chronicleCard(item) {
     ${url ? `<a class="chronicle-image" href="${escape(url)}" target="_blank" rel="noopener" aria-label="${escape(item.name)} 원화 크게 보기"><img crossorigin="anonymous" src="${escape(url)}" width="${Number(item.image.width)}" height="${Number(item.image.height)}" alt="${escape(item.name)} · ${escape(item.image.label)}" loading="lazy" decoding="async"></a>` : '<p role="status">이미지 연결 확인 필요</p>'}
     <div class="chronicle-copy"><p>${escape(item.reason)}</p><h3>신작에 맞출 부분</h3><p>${escape(item.adaptation)}</p><p class="portrait-meta">${item.sourceSelected ? '기존 제작에서 선택한 배치' : '보존된 비교 시안'} · 신작 최종 채택은 별도</p></div></article>`;
 }
-const direction = () => `<section class="chronicle-direction"><h2>전세계 항로에서 성장하는 나의 함대</h2><p>항구 간 교역으로 자본을 만들고, 도시와 함대를 성장시켜 더 먼 해역과 사건에 도전합니다. 실제 역사·해양 문화와 자체 창작 인물·서사를 바탕으로 만드는 신작입니다.</p>
-  <dl><dt>세계와 도시</dt><dd>전세계 항구를 잇는 항해·교역. 도시마다 생산·주민 수요·시설과 성장 단계를 설계합니다.</dd><dt>실시간 해상전</dt><dd>풍향·선회·사거리·현측 포격을 읽는 함대 기동. 함선마다 고유 액티브 스킬 2개를 둡니다.</dd><dt>함선 등급</dt><dd>C/B/A/S/SS/SSS 성장과 조합·합성. 같은 선체 모델에 셰이더·림·이펙트 차이로 등급을 표현합니다. 비용과 밸런스 수치는 별도 설계합니다.</dd><dt>접현과 백병전</dt><dd>접현 후 물리 기반 군중 전투 연출로 선원·사기·돌격대장의 개입을 보여 줍니다.</dd></dl>
-  <h2>갑판 칸 대신, 지휘 역할이 보이는 보직</h2><p>함대 사령관·부관·항해장·포술장·돌격대장·보급장·측량/정찰장이 함대 전체를 지원합니다. 개별 함선은 함장 1명과 크기에 따른 전문가 0~2칸으로 구성합니다.</p><p>보직 UI는 참모 효과와 함선별 2개 스킬의 출처·대상·쿨타임을 구분해야 합니다. 원작 인물과 선실 칸을 담은 기존 배치 시안은 연결을 보류했습니다.</p>
-  <h2>개발 순서</h2><p>현재 작업 이후의 차별화 기획입니다. 항해·교역·실시간 해전의 연결을 먼저 검증하고, 캐릭터 성장을 공유하는 유적·미로 탐험은 후속 모듈로 둡니다. 이 자료 분리가 게임 코드나 Unity 에셋을 변경하지는 않습니다.</p></section>`;
-
 export async function renderChronicleGdd(root, gdd, route, current) {
   if (!gdd) { root.textContent = '초기 GDD가 아직 연결되지 않았습니다.'; return; }
   const { marked } = await import('./vendor/marked/lib/marked.esm.js');
@@ -33,9 +46,15 @@ export async function renderChronicleGdd(root, gdd, route, current) {
   }
   article.querySelector('h1')?.remove();
   const headings = [...article.querySelectorAll('h2')];
-  root.querySelector('.uc-toc').innerHTML = '<p class="eyebrow">초기 GDD 목차</p><ol>' + headings.map((h,i) => {
+  const chosen = category(route.section)?.chapters;
+  if (chosen) {
+    while (article.firstChild && article.firstChild !== headings[0]) article.firstChild.remove();
+    headings.forEach((h,i) => { if (chosen.includes(i)) return; let node=h.nextSibling; while(node && node.nodeName!=='H2'){const next=node.nextSibling;node.remove();node=next;} h.remove(); });
+  }
+  root.querySelector('.uc-toc').innerHTML = '<p class="eyebrow">설계 목차</p><ol>' + headings.map((h,i) => {
+    if (h.parentElement !== article) return '';
     h.id = 'chronicle-chapter-' + i; h.tabIndex = -1;
-    return `<li><a href="${chronicleHref('gdd', String(i))}"${route.chapter === String(i) ? ' aria-current="location"' : ''}>${escape(h.textContent)}</a></li>`;
+    return `<li><a href="${chronicleHref(route.section, String(i))}"${route.chapter === String(i) ? ' aria-current="location"' : ''}>${escape(h.textContent)}</a></li>`;
   }).join('') + '</ol>';
   article.querySelectorAll('table').forEach((table,i) => {
     const wrapper = document.createElement('div'); wrapper.className = 'uc-table-scroll'; wrapper.tabIndex = 0;
@@ -43,7 +62,7 @@ export async function renderChronicleGdd(root, gdd, route, current) {
     table.before(wrapper); wrapper.append(table);
   });
   article.querySelectorAll('a').forEach(a => { if (/^https?:/.test(a.href)) { a.target = '_blank'; a.rel = 'noopener'; } });
-  if (route.chapter !== '' && headings[Number(route.chapter)]) requestAnimationFrame(() => {
+  if (route.chapter !== '' && headings[Number(route.chapter)]?.parentElement === article) requestAnimationFrame(() => {
     if (!current()) return;
     headings[Number(route.chapter)].scrollIntoView({block:'start'}); headings[Number(route.chapter)].focus({preventScroll:true});
   });
@@ -53,21 +72,21 @@ export function createChronicleProject() {
   let cached, pending, generation = 0;
   async function show(root, route) {
     const token = ++generation;
-    document.title = 'Uncharted Chronicle · ' + ({direction:'기획 방향',gdd:'초기 GDD'}[route.section] || 'UI 원화') + ' · Remake';
-    root.innerHTML = '<div class="game-loading"><progress aria-label="신작 UI 자료 불러오는 중"></progress></div>';
+    document.title = '언차티드 크로니클 · ' + (category(route.section)?.name || '프로젝트 개요') + ' · Remake';
+    root.innerHTML = '<div class="game-loading"><progress aria-label="신작 자료 불러오는 중"></progress></div>';
     try {
       const data = cached || await (pending ??= readJson('/api/game/uncharted-chronicle', 60000));
       if (token !== generation) return;
       cached = data;
-      root.innerHTML = `<div class="chronicle-project"><header class="uc-heading"><p class="eyebrow">독자 신작 · 해양 전략 RPG</p><h1>Uncharted Chronicle</h1><p>세계를 항해하고, 도시를 키우고, 함대를 지휘하는 여정.</p><nav class="anno-sources" aria-label="신작 자료 보기"><a href="${chronicleHref()}"${route.section === 'ui' ? ' aria-current="page"' : ''}>UI 원화 ${data.counts.included}</a><a href="${chronicleHref('gdd')}"${route.section === 'gdd' ? ' aria-current="page"' : ''}>초기 GDD</a><a href="${chronicleHref('direction')}"${route.section === 'direction' ? ' aria-current="page"' : ''}>기획 방향</a></nav></header>
-        ${route.section === 'gdd' ? '<section class="chronicle-gdd"></section>' : route.section === 'direction' ? `<p><a href="${chronicleHref('gdd')}">공유 기획을 반영한 초기 GDD v0.1 읽기 ↗</a></p>` + direction() : `<section><h2>신작에 이어갈 UI</h2><p>기존 제작 시안에서 독자적인 구성으로 발전시킬 ${data.counts.included}개 화면을 골랐습니다. 각 이미지의 선택 이력을 보존하며, 새 게임의 최종 채택과 구분합니다.</p>${data.state === 'partial' ? '<p role="status">일부 이미지의 연결을 확인해야 합니다.</p>' : ''}<div class="chronicle-gallery">${data.items.map(chronicleCard).join('')}</div></section><section class="chronicle-deferred"><h2>수정 후 다시 검토할 ${data.counts.deferred}개 화면</h2><p>이미지는 이 페이지에 연결하지 않았습니다. 기존 자료와 선택 이력은 대항해시대4 탭에 보존합니다.</p><dl>${data.deferred.map(item => `<dt>${escape(item.name)}</dt><dd>${escape(item.reason)}</dd>`).join('')}</dl></section>`}
+      root.innerHTML = `<div class="chronicle-project"><header class="uc-heading"><p class="eyebrow">Uncharted Chronicle · 독자 신작</p><h1>언차티드 크로니클</h1><p>세계를 항해하고, 도시를 키우고, 함대를 지휘하는 여정.</p><nav class="anno-sources" aria-label="신작 자료 보기">${['overview','gdd','ui'].map(section=>`<a href="${chronicleHref(section)}"${route.section===section?' aria-current="page"':''}>${escape(category(section).name)}</a>`).join('')}</nav></header>
+        ${isDocument(route.section) ? `<h2>${escape(category(route.section).name)}</h2><section class="chronicle-gdd"></section>` : route.section === 'ships' ? fleetCards(data) : route.section === 'overview' ? chronicleOverview(data) : `<section><h2>신작에 이어갈 UI</h2><p>기존 제작 시안에서 독자적인 구성으로 발전시킬 ${data.counts.included}개 화면을 골랐습니다. 각 이미지의 선택 이력을 보존하며, 새 게임의 최종 채택과 구분합니다.</p>${data.state === 'partial' ? '<p role="status">일부 이미지의 연결을 확인해야 합니다.</p>' : ''}<div class="chronicle-gallery">${data.items.map(chronicleCard).join('')}</div></section><section class="chronicle-deferred"><h2>수정 후 다시 검토할 ${data.counts.deferred}개 화면</h2><p>이미지는 이 페이지에 연결하지 않았습니다. 기존 자료와 선택 이력은 대항해시대4 탭에 보존합니다.</p><dl>${data.deferred.map(item => `<dt>${escape(item.name)}</dt><dd>${escape(item.reason)}</dd>`).join('')}</dl></section>`}
         <p class="portrait-notice">구성 후보·사용자 최종 채택·게임 적용은 별도 상태입니다. 출시용 아트·인물·텍스트와 출처는 제작 단계에서 다시 확인합니다.</p></div>`;
-      if (route.section === 'gdd') await renderChronicleGdd(root.querySelector('.chronicle-gdd'), data.gdd, route, () => token === generation && root.isConnected);
+      if (isDocument(route.section)) await renderChronicleGdd(root.querySelector('.chronicle-gdd'), data.gdd, route, () => token === generation && root.isConnected);
       root.querySelectorAll('img').forEach(image => image.addEventListener('error', () => { image.replaceWith(Object.assign(document.createElement('span'), {textContent:'이미지를 불러오지 못했습니다.'})); }));
     } catch {
       if (token !== generation) return;
       pending = null;
-      root.innerHTML = '<h1>Uncharted Chronicle</h1><p role="status">신작 UI 자료를 불러오지 못했습니다.</p><button type="button">다시 연결</button>';
+      root.innerHTML = '<h1>언차티드 크로니클</h1><p role="status">신작 자료를 불러오지 못했습니다.</p><button type="button">다시 연결</button>';
       root.querySelector('button').onclick = () => show(root, route);
     }
   }
