@@ -7,16 +7,26 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
-const {chronicleCard,chronicleHref}=await import('./web/uncharted-chronicle.js');
+const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation}=await import('./web/uncharted-chronicle.js');
 test('the independent game has its own top-level routes and safe defaults',async()=>{
-  assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'ui'});
-  assert.deepEqual(gameRoute(chronicleHref('direction')),{game:'uncharted-chronicle',section:'direction'});
+  assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'overview'});
+  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=direction'),{game:'uncharted-chronicle',section:'overview'});
   assert.deepEqual(gameRoute(chronicleHref('gdd','7')),{game:'uncharted-chronicle',section:'gdd',chapter:'7'});
   assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=gdd&chapter=../../private'),{game:'uncharted-chronicle',section:'gdd',chapter:''});
-  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=portraits&item=original'),{game:'uncharted-chronicle',section:'ui'});
+  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=portraits&item=original'),{game:'uncharted-chronicle',section:'overview'});
   assert.equal(gameRoute('#game=dk4&section=interface').game,'dk4');
   const html=await readFile(new URL('./web/index.html',import.meta.url),'utf8');
   assert.match(html,/id="chronicle-game"/);assert.match(html,/id="chronicle-categories"/);
+});
+test('project categories cover the GDD topics without changing canonical chapter links',()=>{
+  const items=chronicleCategories.flatMap(group=>group.items);
+  assert.equal(new Set(items.map(i=>i.id)).size,9);
+  assert.deepEqual(items.flatMap(i=>i.chapters||[]).sort((a,b)=>a-b),Array.from({length:15},(_,i)=>i+1));
+  assert.deepEqual(gameRoute(chronicleHref('city','6')),{game:'uncharted-chronicle',section:'city',chapter:'6'});
+  assert.deepEqual(gameRoute(chronicleHref('ships')),{game:'uncharted-chronicle',section:'ships'});
+  const nav=chronicleNavigation('city');
+  assert.equal((nav.match(/aria-current="page"/g)||[]).length,1);
+  assert.match(nav,/도시·건물·투자/);assert.match(nav,/제작 자료/);
 });
 test('curated UI displays only its exact candidate image and keeps selection separate',()=>{
   const item={id:'battle',name:'Battle <script>',group:'Combat',reason:'Layout',adaptation:'Two skills',sourceSelected:false,image:{file:{id:'c'.repeat(24)},width:1672,height:941,label:'A'}};
