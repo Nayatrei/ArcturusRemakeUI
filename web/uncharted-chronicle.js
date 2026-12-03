@@ -198,6 +198,52 @@ export function chronicleDevelopmentLog(log) {
   return `<section aria-labelledby="chronicle-development-heading"><h2 id="chronicle-development-heading">개발 기록 · ${escape(log.title)}</h2><p>계획·구현·검증을 구분해 기록합니다. 갱신 ${escape(log.updated)}</p>${log.entries.map(entry=>`<article><h3>${escape(entry.title)}</h3><p><time datetime="${escape(entry.date)}">${escape(entry.date)}</time> · ${escape(entry.status)}</p>${list(entry.decisions)}<p>${escape(entry.implementation)}</p>${list(entry.verification)}<div class="chronicle-gallery">${(entry.images || []).map(image=>`<figure><a href="${escape(registeredFileUrl(image.file))}" target="_blank" rel="noopener"><img src="${escape(registeredFileUrl(image.file))}" alt="${escape(image.caption)}" width="${Number(image.width)}" height="${Number(image.height)}" loading="lazy" decoding="async"></a><figcaption>${escape(image.caption)}</figcaption></figure>`).join('')}</div></article>`).join('')}</section>`;
 }
 export function chronicleOverview(data) {
+  const poster = name => data.characterLore?.cast?.find(person => person.nameKo === name)
+    ?.images?.find(image => image.usage === 'poster' && ['current-web-art','user-accepted'].includes(image.status));
+  function artwork(image, label, hero = false) {
+    const url = registeredFileUrl(image?.file);
+    return url ? `<img crossorigin="anonymous" src="${escape(url)}" alt="${escape(label)} 원화" ${hero ? 'fetchpriority="high"' : 'loading="lazy"'}>` : '';
+  }
+  const ship = data.fleet?.items?.find(item => item.name === '로열 소버린');
+  return `<article class="uc-launch">
+    <header class="uc-key">
+      ${artwork(poster('홍진'), '홍진', true)}
+      <div>
+        <small>PC 해양 전략 RPG · 개발 중</small>
+        <h1 id="chronicle-page-title" tabindex="-1"><span lang="en">Uncharted<br>Chronicle</span>언차티드 크로니클</h1>
+        <p>항해로 얻은 부를 항구에 투자하고,<br>더 큰 함대를 이끌어라.</p>
+        <button type="button" data-uc-jump="uc-sea">항해 살펴보기 ↓</button>
+      </div>
+    </header>
+    <nav aria-label="게임 소개">
+      <button data-uc-jump="uc-story">이야기와 인물</button>
+      <button data-uc-jump="uc-sea">항해와 도시</button>
+      <a href="${chronicleHref('ships')}">함선 갤러리 ↗</a>
+      <button data-uc-jump="uc-archive">개발 자료</button>
+    </nav>
+    <section class="uc-chapter">
+      <div><small>율도국 연안</small>
+        <h2 id="uc-story" tabindex="-1">홍진의 첫 선단</h2>
+        <p>홍길동의 후예 홍진이 율도국 연안에서 동료를 모은다. 그 곁에는 전우치의 후예이자 도술을 쓰는 책사 전지가 있다.</p>
+        <a href="${chronicleHref('characters')}">인물 만나기 ↗</a>
+      </div>
+      ${poster('전지') ? `<figure>${artwork(poster('전지'),'전지')}<figcaption>전지 · 인물 원화</figcaption></figure>` : ''}
+    </section>
+    <section class="uc-chapter uc-sea">
+      <div><small>항해와 도시</small>
+        <h2 id="uc-sea" tabindex="-1">다음 항해는 항구에서 시작된다</h2>
+        <p>항로를 골라 교역품을 싣고 바다를 건너라. 돌아와 어느 분야에 투자하느냐에 따라 항구에 들어서는 건물이 달라진다. 새 함선에 함장을 배치하고 다음 원정에 나서라.</p>
+        <a href="${chronicleHref('voyage')}">항해와 교역 ↗</a>
+        <a href="${chronicleHref('city')}">항구 투자 ↗</a>
+        <a href="${chronicleHref('fleet')}">함대 편성 ↗</a>
+      </div>
+      ${ship?.image ? `<figure>${artwork(ship.image,ship.name)}<figcaption>로열 소버린 · 함선 원화</figcaption></figure>` : ''}
+    </section>
+  </article>
+  <details class="uc-archive"><summary id="uc-archive">개발 자료와 기획서</summary>${chronicleArchive(data)}</details>`;
+}
+
+function chronicleArchive(data) {
   return `<section class="chronicle-direction"><h2>항해의 성과가 항구와 함대를 키우는 게임</h2><p>PC 패키지 해양 전략 RPG. 3D 바다·함선과 2D 아이소메트릭 도시를 연결합니다. 건물 위치를 직접 지정하기보다 투자 분야를 골라 빈 육각 도시가 성장하는 모습을 만듭니다.</p><p>첫 주인공은 여성 홍진(Jean Hong), 홍길동의 후예입니다. 율도국 연안에서 선단을 꾸리는 이야기와 동료부터 구체화합니다. 주인공 10명·전체 인물 200~300명은 확장 목표이며, 현재 작업 이후의 차별화 기획입니다.</p></section><div class="chronicle-category-groups">${chronicleCategories.map(group=>`<section><h2>${escape(group.group)}</h2><ul class="chronicle-category-grid">${group.items.filter(item=>item.id!=='overview').map(item=>`<li><a href="${chronicleHref(item.id)}"><h3>${escape(item.name)}</h3><p>${escape(item.description)}</p>${item.id==='ui'?`<span>${data.counts.included}개 화면 후보</span>`:item.id==='ships'?`<span>원화 ${data.fleet?.count||0}개 · 모델 ${data.fleet?.models||0}개</span>`:item.id==='gdd'?'<span>v0.1 · 전체 16장</span>':''}</a></li>`).join('')}</ul></section>`).join('')}</div>`;
 }
 function fleetCards(data) {
@@ -378,12 +424,10 @@ export function createChronicleProject() {
       cached = data;
       const page = chroniclePage(data, route);
       root.innerHTML = `<div class="chronicle-project" data-chronicle-page="${escape(route.part || route.doc || route.section)}">
-        <header class="chronicle-page-heading${route.section === 'overview' ? ' uc-heading' : ''}">
+        ${route.section === 'overview' ? '' : `<header class="chronicle-page-heading">
           ${page.parent ? `<a class="chronicle-parent" href="${page.parent.href}">← ${escape(page.parent.title)}</a>` : ''}
-          ${route.section === 'overview' ? '<p class="eyebrow">Uncharted Chronicle · 독자 신작</p>' : ''}
           <h1 id="chronicle-page-title" tabindex="-1">${escape(page.title)}</h1>
-          ${route.section === 'overview' ? '<p>세계를 항해하고, 도시를 키우고, 함대를 지휘하는 여정.</p>' : ''}
-        </header>
+        </header>`}
         ${page.content}
         ${page.hasDocument ? '<section class="chronicle-gdd"></section>' : ''}
       </div>`;
@@ -393,6 +437,12 @@ export function createChronicleProject() {
       if (chapterTitle) heading.textContent = chapterTitle;
       document.title = route.section === 'overview' ? '언차티드 크로니클 · Remake' : `${heading.textContent} · 언차티드 크로니클 · Remake`;
       if (enteringPage) heading.focus({preventScroll:true});
+      root.querySelectorAll('[data-uc-jump]').forEach(button => button.addEventListener('click', () => {
+        const target = root.querySelector('#' + button.dataset.ucJump);
+        if (target.tagName === 'SUMMARY') target.parentElement.open = true;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'center'});
+      }));
       root.querySelectorAll('img').forEach(image=>image.addEventListener('error',()=>{
         image.replaceWith(Object.assign(document.createElement('span'),{textContent:'이미지를 불러오지 못했습니다.'}));
       }));
