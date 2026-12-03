@@ -20,7 +20,7 @@ test('the independent game has its own top-level routes and safe defaults',async
 });
 test('project categories cover the GDD topics without changing canonical chapter links',()=>{
   const items=chronicleCategories.flatMap(group=>group.items);
-  assert.equal(new Set(items.map(i=>i.id)).size,9);
+  assert.equal(new Set(items.map(i=>i.id)).size,10);
   assert.deepEqual(items.flatMap(i=>i.chapters||[]).sort((a,b)=>a-b),Array.from({length:15},(_,i)=>i+1));
   assert.deepEqual(gameRoute(chronicleHref('city','6')),{game:'uncharted-chronicle',section:'city',chapter:'6'});
   assert.deepEqual(gameRoute(chronicleHref('ships')),{game:'uncharted-chronicle',section:'ships'});
@@ -59,7 +59,7 @@ test('protagonist artwork uses the registered current candidate and never falls 
   assert.doesNotMatch(protagonistArtwork({...art,image:{file:{id:'../../source'}}}),/<img/);
   assert.equal(protagonistArtwork(undefined),'');
 });
-test('character lore groups each country with its own images, biography and labeled drafts',()=>{
+test('country character pages show art while their story pages retain biography and labeled drafts',()=>{
   const image={file:{id:'a'.repeat(24)},status:'user-accepted',usage:'poster',width:1672,height:941};
   const portrait={...image,usage:'dialogue-bust',width:1122,height:1402};
   const person=(id,nameKo,chapter,images)=>({id,nameKo,nameLatin:nameKo,chapter,roleKo:'배역',backgroundKo:'인물 배경',artworkStatusCounts:{},images});
@@ -72,6 +72,8 @@ test('character lore groups each country with its own images, biography and labe
   const index = page('').content;
   const yuldo = page('joseon');
   const ming = page('china');
+  const story = chroniclePage({characterLore:lore},gameRoute(chronicleHref('story','','','joseon')));
+  const mingStory = chroniclePage({characterLore:lore},gameRoute(chronicleHref('story','','','china')));
   assert.match(index,/part=joseon/);assert.match(index,/part=china/);
   assert.doesNotMatch(index,/<img|data-character-id|공동 추방|가짜 돛불/);
   assert.equal(yuldo.title,'율도국 편');assert.equal(ming.title,'명나라 편');
@@ -86,10 +88,16 @@ test('character lore groups each country with its own images, biography and labe
   assert.equal((ming.content.match(/<img /g)||[]).length,4);
   assert.match(yuldo.content,/사용자 채택|선택 미확인/);assert.match(yuldo.content,/나옥선 → 나월 → 전지/);
   assert.doesNotMatch(yuldo.content,/이름 미정|Christine J Gale \(Christine J Gale\)|role="tab"/);
-  assert.match(yuldo.content,/<h4>개별 장면·대사 · 초안<\/h4>/);
-  for(const text of ['신중한 지력가','가짜 돛불','배가 들어올 시간','장면·대사 구상 · 초안','고구 → Christine J Gale']) assert.ok(yuldo.content.includes(text));
-  assert.match(yuldo.content,/<strong>전지<\/strong>: 배가 들어올 시간/);
-  assert.match(yuldo.content,/&lt;script&gt;/);assert.doesNotMatch(yuldo.content,/<script>|undefined|\[object Object\]/);
+  assert.doesNotMatch(yuldo.content,/공동 추방|개별 장면·대사|가짜 돛불|고구|&lt;script&gt;/);
+  assert.match(yuldo.content,/section=story&part=joseon/);
+  assert.equal(story.title,'율도국 편 · 서사');
+  assert.match(story.content,/section=characters&part=joseon/);
+  assert.doesNotMatch(story.content,/<img |data-character-id=|원화 크게 보기/);
+  assert.match(story.content,/<h4>개별 장면·대사 · 초안<\/h4>/);
+  for(const text of ['신중한 지력가','가짜 돛불','배가 들어올 시간','장면·대사 구상 · 초안','고구 → Christine J Gale']) assert.ok(story.content.includes(text));
+  assert.match(story.content,/<strong>전지<\/strong>: 배가 들어올 시간/);
+  assert.match(story.content,/&lt;script&gt;/);assert.doesNotMatch(story.content,/<script>|undefined|\[object Object\]/);
+  assert.doesNotMatch(mingStory.content,/공동 추방|가짜 돛불|고구|<img /);
   assert.match(yuldo.content,/width="1672" height="941"/);assert.match(yuldo.content,/loading="lazy"/);
   assert.equal(yuldo.hasDocument,undefined);
   const changed = chroniclePage({characterLore:{state:'changed',message:'정본 확인 필요'}},gameRoute(chronicleHref('characters','','','joseon')));
@@ -507,7 +515,10 @@ test('Castile combines provisional names, retouch previews and scene drafts with
   assert.equal((html.match(/data-character-id=/g)||[]).length,3);assert.equal((html.match(/<img /g)||[]).length,3);
   assert.match(html,/이름 상태 · 가칭/);assert.match(html,/별칭 · 돈 알론소/);
   assert.match(html,/<figcaption>[^<]+리터치 시안 · 외형 채택 미확인<\/figcaption>/);assert.doesNotMatch(html,/포스터 · 사용자 채택|이름 미정|part=joseon|part=china|<script>/);
-  for(const text of ['시대·배경 제안','도입 · 초안','홍진과의 조우 · 초안','&lt;script&gt;']) assert.ok(html.includes(text));
+  const story = chroniclePage({characterLore:lore},gameRoute(chronicleHref('story','','','castile')));
+  assert.doesNotMatch(html,/시대·배경 제안|홍진과의 조우|&lt;script&gt;/);
+  assert.doesNotMatch(story.content,/<img /);
+  for(const text of ['시대·배경 제안','도입 · 초안','홍진과의 조우 · 초안','&lt;script&gt;']) assert.ok(story.content.includes(text));
 });
 
 test('England keeps cover and delivered bust together without promoting production to adoption',()=>{
@@ -538,7 +549,9 @@ test('new countries and reference documents have independent pages through the e
   assert.match(index.content,/doc=regional-cast/);
   assert.doesNotMatch(index.content,/대서양 항구 배경|data-character-part|허용되지 않는 편|캐스팅 검토 기록/);
   const country = chroniclePage(data,gameRoute(chronicleHref('characters','','','portugal')));
-  assert.equal(country.title,'포르투갈 편');assert.match(country.content,/대서양 항구 배경/);
+  assert.equal(country.title,'포르투갈 편');assert.doesNotMatch(country.content,/대서양 항구 배경/);
+  const countryStory = chroniclePage(data,gameRoute(chronicleHref('story','','','portugal')));
+  assert.equal(countryStory.title,'포르투갈 편 · 서사');assert.match(countryStory.content,/대서양 항구 배경/);
   assert.doesNotMatch(country.content,/doc=regional-cast|지역별 캐스팅/);
   const reference = chroniclePage(data,gameRoute(chronicleHref('characters','','regional-cast')));
   assert.equal(reference.title,document.title);assert.equal(reference.document,document);
@@ -549,24 +562,49 @@ test('new countries and reference documents have independent pages through the e
   assert.equal(missing.title,'편을 찾을 수 없습니다');assert.doesNotMatch(missing.content,/data-character-part/);
 });
 
-test('factions open an independent roster and keep source busts distinct from dialogue art',()=>{
+test('faction stories and portrait rosters open separate pages',()=>{
   const cast=[
     {id:'hero',nameKo:'주인공',chapter:'율도국 편',roleKo:'선장',backgroundKo:'항해'},
     {id:'naval-officer',nameKo:'함대 장교',chapter:'해군',roleKo:'지중해',backgroundKo:'',images:[
       {file:{id:'d'.repeat(24)},status:'delivered',usage:'portrait',width:1122,height:1402},
     ]},
   ];
-  const data={characterLore:{state:'ready',cast,chapterStories:{navy:{nameKo:'해군',kind:'faction'}}}};
+  const data={characterLore:{state:'ready',cast,chapterStories:{navy:{nameKo:'해군',kind:'faction',summaryKo:'해역별 호송과 항구 경비'}}}};
   const href=chronicleHref('characters','','','navy');
   const index=chroniclePage(data,gameRoute(chronicleHref('characters')));
-  assert.match(index.content,/aria-labelledby="chronicle-factions-heading">\s*<h2[^>]*>세력<\/h2>[\s\S]*part=navy"/);
-  assert.doesNotMatch(index.content,/data-character-id=/);
+  assert.match(index.content,/>세력별 캐릭터<\/h2>[\s\S]*section=characters&part=navy"/);
+  assert.doesNotMatch(index.content,/data-character-id=|해역별 호송/);
+  assert.equal(index.hasDocument,undefined);
+  const storyIndex=chroniclePage(data,gameRoute(chronicleHref('story')));
+  assert.match(storyIndex.content,/>세력<\/h2>[\s\S]*section=story&part=navy"/);
+  assert.doesNotMatch(storyIndex.content,/<img |해역별 호송/);
   const faction=chroniclePage(data,gameRoute(href));
   assert.equal(faction.title,'해군');
   assert.match(faction.content,/part=navy" aria-current="page"/);
   assert.match(faction.content,/chronicle-faction-roster/);
   assert.match(faction.content,/함대 장교 · 흉상 원화/);
+  assert.doesNotMatch(faction.content,/해역별 호송/);
   assert.deepEqual([...faction.content.matchAll(/data-character-id="([^"]+)"/g)].map(match=>match[1]),['naval-officer']);
+  const story=chroniclePage(data,gameRoute(chronicleHref('story','','','navy')));
+  assert.equal(story.title,'해군 · 서사');
+  assert.match(story.content,/해역별 호송과 항구 경비/);
+  assert.match(story.content,/함대 장교 · 지중해/);
+  assert.match(story.content,/section=characters&part=navy/);
+  assert.doesNotMatch(story.content,/<img |data-character-id=/);
   const country=chroniclePage(data,gameRoute(chronicleHref('characters','','','joseon')));
   assert.doesNotMatch(country.content,/data-character-id="naval-officer"/);
+});
+
+test('story routes preserve former chapter links and keep character reference documents',()=>{
+  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=characters&chapter=10'),
+    {game:'uncharted-chronicle',section:'story',chapter:'10'});
+  assert.deepEqual(gameRoute(chronicleHref('story','','','navy')),
+    {game:'uncharted-chronicle',section:'story',chapter:'',part:'navy'});
+  assert.deepEqual(gameRoute(chronicleHref('characters','0','character-roster')),
+    {game:'uncharted-chronicle',section:'characters',chapter:'0',doc:'character-roster'});
+  assert.deepEqual(gameRoute('#game=uncharted-chronicle&section=story&part=navy&chapter=11'),
+    {game:'uncharted-chronicle',section:'story',chapter:'11'});
+  const navigation=chronicleNavigation('story');
+  assert.match(navigation,/>캐릭터<\/a>/);
+  assert.match(navigation,/aria-current="page">서사<\/a>/);
 });

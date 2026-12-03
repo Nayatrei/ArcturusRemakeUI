@@ -3,12 +3,13 @@ import { readJson, registeredFileUrl, sourceUrl } from './data-source.js';
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 export const chronicleCategories = [
   {group:'프로젝트',items:[{id:'overview',name:'프로젝트 개요',description:'PC 패키지 · 3D 항해와 2D 도시'},{id:'gdd',name:'초기 GDD',description:'16개 장으로 정리한 설계 원문'}]},
-  {group:'게임 기획',items:[{id:'city',name:'도시·건물·투자',description:'육각 자동 성장과 건물 10종',chapters:[3,4,5,6,7]},{id:'voyage',name:'항해·교역',description:'원정 루프와 세계 항로망',chapters:[1,2,8]},{id:'fleet',name:'함대·해전',description:'함선 2스킬과 참모·함장 구조',chapters:[9]},{id:'characters',name:'캐릭터·서사',description:'국가별 인물·원화·이야기',chapters:[10,11]}]},
+  {group:'게임 기획',items:[{id:'city',name:'도시·건물·투자',description:'육각 자동 성장과 건물 10종',chapters:[3,4,5,6,7]},{id:'voyage',name:'항해·교역',description:'원정 루프와 세계 항로망',chapters:[1,2,8]},{id:'fleet',name:'함대·해전',description:'함선 2스킬과 참모·함장 구조',chapters:[9]},{id:'characters',name:'캐릭터',description:'인물, 역할과 원화'},{id:'story',name:'서사',description:'국가별 이야기와 세력',chapters:[10,11]}]},
   {group:'제작 자료',items:[{id:'ui',name:'UI 원화',description:'선별한 신작 화면 구성 후보'},{id:'ships',name:'함선·해양괴수',description:'새 원화와 Unity 모델 캡처'},{id:'production',name:'제작·검증 계획',description:'제작 단계·데이터 기준·개발 기록',chapters:[12,13,14,15]}]}
 ];
 const categories = chronicleCategories.flatMap(group => group.items);
 const category = section => categories.find(item => item.id === section);
 const isDocument = section => section === 'gdd' || Boolean(category(section)?.chapters);
+const hasParts = section => section === 'characters' || section === 'story';
 const characterDocuments = ['character-roster','regional-cast','cast-ab'];
 const legacyCharacterParts = [
   {id:'joseon', name:'율도국 편', chapters:['율도국 편','조선 편']},
@@ -36,21 +37,21 @@ function characterParts(data) {
 }
 
 export function chronicleHref(section = 'overview', chapter = '', doc = '', part = '') {
-  const params = new URLSearchParams({game:'uncharted-chronicle', section:category(section) ? section : 'overview'});
-  if (isDocument(section) && /^\d{1,2}$/.test(chapter)) params.set('chapter', Number(chapter));
-  if (section === 'characters' && characterDocuments.includes(doc)) params.set('doc', doc);
-  if (section === 'characters' && !doc && chapter === '' && validPartId(part)) params.set('part', part);
-  return '#' + params;
+  const route = chronicleRoute(new URLSearchParams({section,chapter,doc,part}));
+  return '#' + new URLSearchParams(Object.entries(route).filter(([,value])=>value !== ''));
 }
 export function chronicleNavigation(section) {
   return chronicleCategories.map(group=>`<div class="chronicle-nav-group"><p class="eyebrow">${escape(group.group)}</p><ul class="navigation-list">${group.items.map(item=>`<li><a class="nav-button" data-section="${item.id}" href="${chronicleHref(item.id)}"${section === item.id ? ' aria-current="page"' : ''}>${escape(item.name)}</a></li>`).join('')}</ul></div>`).join('');
 }
 export function chronicleRoute(params) {
-  const section = category(params.get('section')) ? params.get('section') : 'overview';
+  const requestedSection = params.get('section');
+  let section = category(requestedSection) ? requestedSection : 'overview';
   const chapter = /^\d{1,2}$/.test(params.get('chapter') || '') ? String(Number(params.get('chapter'))) : '';
   const doc = section === 'characters' && characterDocuments.includes(params.get('doc')) ? params.get('doc') : '';
+  // Older links to the narrative GDD chapters used the combined character category.
+  if (section === 'characters' && chapter && !doc) section = 'story';
   const part = params.get('part');
-  return {game:'uncharted-chronicle', section, ...(isDocument(section) ? {chapter} : {}), ...(doc ? {doc} : {}), ...(section === 'characters' && !doc && chapter === '' && validPartId(part) ? {part} : {})};
+  return {game:'uncharted-chronicle', section, ...((isDocument(section) || section === 'characters') ? {chapter} : {}), ...(doc ? {doc} : {}), ...(hasParts(section) && !doc && !chapter && validPartId(part) ? {part} : {})};
 }
 export function characterRosterSummary(roster) {
   if (!roster) return '';
@@ -67,35 +68,33 @@ export function protagonistArtwork(art) {
   };
   return `<section class="chronicle-protagonist"><h2>${escape(art.title)}</h2><p>${escape(art.description)}</p>${figure(art)}${(art.related || []).map(item=>`<h3>${escape(item.title || '관련 원화')}</h3>${item.description?`<p>${escape(item.description)}</p>`:''}${figure(item,true)}`).join('')}</section>`;
 }
-function characterIndex(data) {
+function partIndex(data, section) {
   const parts = characterParts(data);
   const lore = data.characterLore;
-  const source = registeredFileUrl(lore?.file);
+  const isStory = section === 'story';
   const factions = parts.filter(part=>part.kind === 'faction');
-  const links = items=>`<ul class="chronicle-category-grid">${items.map(part=>`<li><a href="${chronicleHref('characters','','',part.id)}">
-      <h3>${escape(part.name)}</h3>${part.kind === 'faction' ? '' : `<p>${part.cast.map(person=>escape(person.nameKo)).join(' · ') || '이야기 자료 보기'}</p>`}
+  const source = isStory ? registeredFileUrl(lore?.file) : '';
+  const links = items=>`<ul class="chronicle-category-grid">${items.map(part=>`<li><a href="${chronicleHref(section,'','',part.id)}">
+      <h3>${escape(part.name)}</h3>${!isStory && part.kind !== 'faction' && part.cast.length ? `<p>${part.cast.map(person=>escape(person.nameKo)).join(' · ')}</p>` : ''}
       ${part.cast.length ? `<span>${part.cast.length}명</span>` : ''}</a></li>`).join('')}</ul>`;
   return `<section aria-labelledby="chronicle-parts-heading">
-    <h2 id="chronicle-parts-heading">국가별 이야기</h2>
+    <h2 id="chronicle-parts-heading">${isStory ? '국가별 이야기' : '국가별 캐릭터'}</h2>
     ${lore && !hasCharacterLore(lore) ? `<p role="status">${escape(lore.message)}</p>` : ''}
     ${links(parts.filter(part=>part.kind !== 'faction'))}
-    ${source ? `<p class="uc-actions"><a href="${escape(source)}" target="_blank" rel="noopener">캐릭터·서사 통합 자료 JSON ↗</a></p>` : ''}
     </section>${factions.length ? `<section aria-labelledby="chronicle-factions-heading">
-    <h2 id="chronicle-factions-heading">세력</h2>${links(factions)}
-    </section>` : ''}<section aria-labelledby="chronicle-character-references">
+    <h2 id="chronicle-factions-heading">${isStory ? '세력' : '세력별 캐릭터'}</h2>${links(factions)}
+    </section>` : ''}
+    ${source ? `<p class="uc-actions"><a href="${escape(source)}" target="_blank" rel="noopener">캐릭터·서사 자료 JSON ↗</a></p>` : ''}
+    ${!isStory && data.documents?.length ? `<section aria-labelledby="chronicle-character-references">
     <h2 id="chronicle-character-references">캐릭터팀 지역·명단 검토</h2>
-    <ul class="chronicle-category-grid">${(data.documents || []).map(doc=>`<li><a href="${chronicleHref('characters','',doc.id)}">
+    <ul class="chronicle-category-grid">${data.documents.map(doc=>`<li><a href="${chronicleHref('characters','',doc.id)}">
       <h3>${escape(doc.title)}</h3><p>${escape(doc.summary)}</p><span>${escape(doc.status)}</span></a></li>`).join('')}</ul>
-    </section>`;
+    </section>` : ''}`;
 }
 
-function characterLore(part, lore) {
+function characterRoster(part, lore) {
   const labels = {'user-accepted':'사용자 채택','current-web-art':'현행 원화','candidate':'미선택 시안','delivered':'제작 전달 · 선택 미확인','retouch-unconfirmed':'리터치 시안 · 외형 채택 미확인'};
   const usage = {'poster':'포스터','dialogue-bust':'정면 대화 초상','portrait':'흉상 원화'};
-  const background = lore.background || {};
-  const story = lore.chapterStories?.[part.id];
-  const isYuldo = part.id === 'joseon';
-  const viceCaptain = part.cast.find(person=>person.id==='uc-foreign-vice-captain')?.nameKo || '부두목';
   const profile = person => {
     const images = (person.images || []).filter(image =>
       ['user-accepted','current-web-art','retouch-unconfirmed','delivered'].includes(image.status) && registeredFileUrl(image.file));
@@ -108,7 +107,6 @@ function characterLore(part, lore) {
     }).join('');
     const name = escape(person.nameKo);
     const latin = person.nameLatin && person.nameLatin !== person.nameKo ? ` (${escape(person.nameLatin)})` : '';
-    const story = person.story || {};
     const characterCard = registeredFileUrl(person.characterCardFile);
     const statuses = Object.entries(person.artworkStatusCounts || {})
       .map(([status,count])=>`${escape(labels[status] || status)} ${Number(count)}장`).join(' · ');
@@ -119,13 +117,7 @@ function characterLore(part, lore) {
         <div class="chronicle-character-copy">
           ${person.nameStatus ? `<p>이름 상태 · ${escape(person.nameStatus)}</p>` : ''}
           ${person.shortNameKo ? `<p>별칭 · ${escape(person.shortNameKo)}</p>` : ''}
-          ${person.backgroundKo ? `<p>${escape(person.backgroundKo)}</p>` : ''}
           ${person.nameAliases?.length ? `<p>이전 표시명 · ${person.nameAliases.map(escape).join(' → ')} → ${name}</p>` : ''}
-          ${story.temperamentKo ? `<p>${escape(story.temperamentKo)}</p>` : ''}
-          ${story.contrastWithHongJinKo ? `<p>${escape(story.contrastWithHongJinKo)}</p>` : ''}
-          ${story.sceneDraftKo || story.dialogueDraftKo ? '<h4>개별 장면·대사 · 초안</h4>' : ''}
-          ${story.sceneDraftKo ? `<p>${escape(story.sceneDraftKo)}</p>` : ''}
-          ${story.dialogueDraftKo ? `<blockquote>${Object.entries(story.dialogueDraftKo).map(([speaker,line])=>`<p><strong>${escape(speaker)}</strong>: ${escape(line)}</p>`).join('')}</blockquote>` : ''}
           ${statuses && part.kind !== 'faction' ? `<p class="portrait-meta">${statuses}</p>` : ''}
           ${figures ? '' : '<p>표시할 원화가 아직 없습니다.</p>'}
           ${characterCard ? `<p><a href="${escape(characterCard)}" target="_blank" rel="noopener">${name} 캐릭터 기록 ↗</a></p>` : ''}
@@ -133,17 +125,43 @@ function characterLore(part, lore) {
       </div>
       </article>`;
   };
-  const people = new Map(part.cast.map(person => [person.id,person]));
-  const replacements = (lore.supersededCharacters || []).filter(row=>people.has(row.replacedBy));
-  const draftBeats = background.draftSceneBeatsKo || [];
+  const ids = new Set(part.cast.map(person=>person.id));
   const profiles = part.cast.map(profile).join('') || '<p>등록된 인물이 없습니다.</p>';
   return `<section class="chronicle-character-part" data-character-part="${escape(part.id)}" aria-labelledby="chronicle-page-title">
+    ${(lore.issues || []).filter(issue=>ids.has(issue.id)).map(issue=>`<p role="status">${escape(issue.message)}</p>`).join('')}
+    <h2>인물${part.cast.length ? ` · ${part.cast.length}명` : ''}</h2>
+    ${part.kind === 'faction' ? `<div class="chronicle-faction-roster">${profiles}</div>` : profiles}
+    </section>`;
+}
+
+function storyContent(part, lore) {
+  const paragraph = value=>value ? `<p>${escape(value)}</p>` : '';
+  const background = lore.background || {};
+  const story = lore.chapterStories?.[part.id];
+  const isYuldo = part.id === 'joseon';
+  const viceCaptain = part.cast.find(person=>person.id==='uc-foreign-vice-captain')?.nameKo || '부두목';
+  const people = new Map(part.cast.map(person=>[person.id,person]));
+  const replacements = (lore.supersededCharacters || []).filter(row=>people.has(row.replacedBy));
+  const draftBeats = background.draftSceneBeatsKo || [];
+  const biographies = part.cast.map(person=>{
+    const {temperamentKo,contrastWithHongJinKo,sceneDraftKo,dialogueDraftKo} = person.story || {};
+    const paragraphs = [person.backgroundKo,temperamentKo,contrastWithHongJinKo].map(paragraph).join('');
+    const draft = sceneDraftKo || dialogueDraftKo;
+    if (!paragraphs && !draft) return '';
+    return `<article><h3>${escape(person.nameKo)}</h3>${paragraphs}
+      ${draft ? '<h4>개별 장면·대사 · 초안</h4>' : ''}
+      ${paragraph(sceneDraftKo)}
+      ${dialogueDraftKo ? `<blockquote>${Object.entries(dialogueDraftKo).map(([speaker,line])=>`<p><strong>${escape(speaker)}</strong>: ${escape(line)}</p>`).join('')}</blockquote>` : ''}
+      </article>`;
+  }).join('');
+  return `<section class="chronicle-character-part chronicle-story-part" data-story-part="${escape(part.id)}" aria-labelledby="chronicle-page-title">
+    ${paragraph(story?.summaryKo)}
     ${story?.settingKo ? `<h2>시대·배경 제안</h2><p>${escape(story.settingKo)}${story.settingStatus ? ` · ${escape(story.settingStatus)}` : ''}</p>` : ''}
     ${isYuldo && background.confirmedKo ? `<h2>홍진과 ${escape(viceCaptain)}의 출발</h2><p>${escape(background.confirmedKo)}</p>` : ''}
     ${isYuldo && background.hongJinAndJeonJiKo ? `<h2>홍진과 전지의 성격</h2><p>${escape(background.hongJinAndJeonJiKo)}</p>` : ''}
-    ${(lore.issues || []).filter(issue=>people.has(issue.id)).map(issue=>`<p role="status">${escape(issue.message)}</p>`).join('')}
-    <h2>인물${part.cast.length ? ` · ${part.cast.length}명` : ''}</h2>
-    ${part.kind === 'faction' ? `<div class="chronicle-faction-roster">${profiles}</div>` : profiles}
+    ${part.kind === 'faction' && part.cast.length ? `<h2>소속 인물 · ${part.cast.length}명</h2>
+      <ul>${part.cast.map(person=>`<li>${escape(person.nameKo)}${person.roleKo ? ` · ${escape(person.roleKo)}` : ''}</li>`).join('')}</ul>` : ''}
+    ${biographies ? `<h2>등장인물의 배경</h2>${biographies}` : ''}
     ${isYuldo && (draftBeats.length || background.draftDialogueKo) ? `<h2>장면·대사 구상 · 초안</h2>
       ${draftBeats.length ? `<ol>${draftBeats.map(beat=>`<li>${escape(beat)}</li>`).join('')}</ol>` : ''}
       ${background.draftDialogueKo ? `<blockquote>${escape(background.draftDialogueKo)}</blockquote>` : ''}` : ''}
@@ -152,18 +170,25 @@ function characterLore(part, lore) {
     </section>`;
 }
 
-function characterPartPage(data, partId) {
+function partPage(data, section, partId) {
   const parts = characterParts(data);
   const part = parts.find(item=>item.id===partId);
-  const title = part?.name || legacyCharacterParts.find(item=>item.id===partId)?.name || '편을 찾을 수 없습니다';
-  const navigation = `<nav class="chronicle-part-nav" aria-label="캐릭터·서사 페이지"><ul>
-    <li><a href="${chronicleHref('characters')}">캐릭터·서사 목록</a></li>
-    ${parts.map(item=>`<li><a href="${chronicleHref('characters','','',item.id)}"${item===part ? ' aria-current="page"' : ''}>${escape(item.name)}</a></li>`).join('')}
+  const name = part?.name || legacyCharacterParts.find(item=>item.id===partId)?.name;
+  const isStory = section === 'story';
+  const title = name ? name + (isStory ? ' · 서사' : '') : '편을 찾을 수 없습니다';
+  const sectionName = category(section).name;
+  const counterpart = isStory ? 'characters' : 'story';
+  const navigation = `<nav class="chronicle-part-nav" aria-label="${sectionName} 페이지"><ul>
+    <li><a href="${chronicleHref(section)}">${sectionName} 목록</a></li>
+    ${parts.map(item=>`<li><a href="${chronicleHref(section,'','',item.id)}"${item===part ? ' aria-current="page"' : ''}>${escape(item.name)}</a></li>`).join('')}
     </ul></nav>`;
   const lore = data.characterLore;
-  const content = part && hasCharacterLore(lore) ? characterLore(part,lore) :
-    part ? protagonistArtwork(data.protagonistArtwork) :
-    `<p role="status">${escape(lore?.message || '편 목록에서 열 수 있는 이야기를 확인하세요.')}</p>`;
+  if (part && hasCharacterLore(lore)) {
+    const related = `<p class="uc-actions"><a href="${chronicleHref(counterpart,'','',part.id)}">${escape(part.name)} ${category(counterpart).name} 보기 ↗</a></p>`;
+    return {title, content:navigation + related + (isStory ? storyContent(part,lore) : characterRoster(part,lore))};
+  }
+  const content = part && !isStory ? protagonistArtwork(data.protagonistArtwork) :
+    `<p role="status">${escape(lore?.message || '목록에서 열 수 있는 페이지를 확인하세요.')}</p>`;
   return {title, content:navigation + content};
 }
 
@@ -213,7 +238,7 @@ export function chroniclePage(data, route) {
   if (section === 'overview') return {title:'언차티드 크로니클', content:chronicleOverview(data)};
   if (section === 'ui') return {title, content:chronicleUiPage(data)};
   if (section === 'ships') return {title, content:fleetCards(data)};
-  if (part) return characterPartPage(data, part);
+  if (part) return partPage(data, section, part);
 
   const isChapterPage = Boolean(chapter);
   if (doc) {
@@ -233,12 +258,13 @@ export function chroniclePage(data, route) {
     };
   }
   if (isChapterPage) return {title, parent:parentPage(section), content:'', document:data.gdd, hasDocument:true};
+  if (section === 'characters') return {title, content:partIndex(data,section)};
 
   let content = '';
-  if (section === 'characters') content = characterIndex(data);
+  if (section === 'story') content = partIndex(data,section);
   if (section === 'production') content = chronicleDevelopmentLog(data.developmentLog);
   if (section === 'voyage' || section === 'fleet') content = chronicleCategoryAssets(data, section);
-  return {title, content, document:data.gdd, hasDocument:Boolean(data.gdd) || section !== 'characters'};
+  return {title, content, document:data.gdd, hasDocument:section !== 'story' || Boolean(data.gdd)};
 }
 
 function internalChronicleLink(href) {
@@ -284,10 +310,10 @@ async function renderChronicleGdd(root, gdd, route, current) {
   const entries = headings.map((heading, index)=>({heading,index,title:heading.textContent}))
     .filter(entry=>!allowed || allowed.includes(entry.index));
   const selected = entries.find(entry=>String(entry.index)===route.chapter);
-  const indexOnly = !route.doc && ['gdd','characters'].includes(route.section);
+  const indexOnly = !route.doc && ['gdd','story'].includes(route.section);
   const toc = root.querySelector('.uc-toc');
   toc.hidden = entries.length === 0;
-  const tocTitle = route.section === 'characters' && !route.doc && route.chapter === '' ? '설계 문서' : '문서 목차';
+  const tocTitle = route.section === 'story' && route.chapter === '' ? '설계 문서' : '문서 목차';
   toc.innerHTML = `<h2>${tocTitle}</h2><ol>${entries.map(entry=>`<li><a href="${chronicleHref(route.section,String(entry.index),route.doc)}"${entry===selected ? ' aria-current="page"' : ''}>${escape(entry.title)}</a></li>`).join('')}</ol>`;
 
   if (route.chapter !== '' && !selected) {
