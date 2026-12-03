@@ -37,6 +37,7 @@ const statusNames={active:'진행 중 · 기록 기준',verified:'단계 검증 
 const icon=(path,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 let catalog=[],byId=new Map(),counts={},state={collection:'remake',category:'work',status:'',q:'',group:'',chapter:'',page:1,item:''};
 let current=null,requestToken=0,filterTimer,observer;
+let catalogScope,catalogRequest,guideDocumentId;
 const perPage=36;
 const detailsCache=new Map();
 const gameLibrary=createGameLibrary($('game-library'));
@@ -370,14 +371,24 @@ function readRoute(){
     gameLibrary.show(game);return;
   }
   gameLibrary.hide();document.title='악튜러스 · Remake';
-  if(returning&&!catalog.length)void refreshLibrary();
   $('arcturus-game').href=location.hash||'#collection=remake&category=work';
   if(returning)requestAnimationFrame(()=>window.scrollTo(0,arcturusScroll));
-  const p=new URLSearchParams(location.hash.slice(1));if(p.has('document')){state={collection:'original',category:'docs',status:'',q:'',group:'',chapter:'',page:1,item:''};renderCategory();return openDocument(p.get('document'));}
-  const requested=p.get('category'),collection=collections.remake.includes(requested)?'remake':collections.original.includes(requested)?'original':p.get('collection')==='original'?'original':'remake';
+  const p=new URLSearchParams(location.hash.slice(1)),documentId=p.get('document');
+  const requested=documentId!==null?'docs':p.get('category');
+  const collection=collections.remake.includes(requested)?'remake':collections.original.includes(requested)?'original':p.get('collection')==='original'?'original':'remake';
   const category=collections[collection].includes(requested)?requested:collections[collection][0];
   const legacy=category==='buildings'&&(p.get('view')==='materials'||['item','q','status','group','page'].some(key=>p.get(key)));
-  state={collection,category,view:legacy?'materials':'',status:p.get('status')||'',q:p.get('q')||'',group:p.get('group')||'',chapter:p.get('chapter')||'',page:Math.max(1,Number(p.get('page'))||1),item:p.get('item')||''};renderCategory();
+  state={collection,category,view:legacy?'materials':'',status:p.get('status')||'',q:p.get('q')||'',group:p.get('group')||'',chapter:p.get('chapter')||'',page:Math.max(1,Number(p.get('page'))||1),item:documentId!==null?'':p.get('item')||''};
+  if(documentId!==null){
+    renderCategory();
+    return openDocument(documentId);
+  }
+  if(catalogScope!==requiredCatalogScope()){
+    void refreshLibrary();
+    renderCategory();
+    return;
+  }
+  renderCategory();
   const saved=history.state?.browse;
   if(!state.item&&saved?.hash===location.hash){
     requestAnimationFrame(()=>{if(location.hash===saved.hash)window.scrollTo(0,saved.y);});
@@ -408,6 +419,13 @@ function filtered(){const words=state.q.toLowerCase().trim().split(/\s+/).filter
 function renderCategory(){
   makeNavigation();const c=categories[state.category];$('title').textContent=c[0];$('breadcrumb').textContent=(state.collection==='original'?'원작 자료':'리메이크 작업')+' / '+c[1];$('description').textContent=c[2];$('total').textContent=(counts[state.category]||0).toLocaleString()+'개 자료';
   $('character-reference')?.toggleAttribute('hidden',state.category!=='characters');
+  if(catalogRequest&&catalogScope!==requiredCatalogScope()){
+    requestToken++;observer?.disconnect();resetThumbnails();clearPreview();clearLinked();current=null;
+    document.querySelector('.inspect').hidden=true;
+    $('cards').replaceChildren();$('more-results').parentElement.hidden=true;
+    $('result-count').textContent='자료 목록을 읽고 있습니다.';
+    return;
+  }
   if(buildingView(!catalog.length))return;
   if(state.category==='buildings'){$('title').textContent='이전 재질 기록';$('description').textContent='원작 건물에 새 재질을 적용해 보았던 초기 작업입니다.';}
   $('search').value=state.q;$('chapter').value=state.chapter;$('status-filter').value=state.status;
@@ -514,7 +532,7 @@ async function selectItem(id,updateRoute=true){
   document.querySelector('.inspect').hidden=false;clearLinked();
   $('cards').querySelectorAll('.card').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.id===id)));
   try{const item=await fetchItem(id);if(token!==requestToken)return;
-    current=item;showDetails(item);if(updateRoute)$('main').scrollIntoView({block:'start',behavior:'instant'});$('preview-label').textContent=item.key;$('preview-caption').textContent=item.model?'드래그로 회전 · 휠로 확대':'보존된 실제 자료';$('preview-status').textContent='';$('media-controls').hidden=true;$('asset-views').hidden=true;$('full-image').hidden=true;$('preview').className='preview';
+    current=item;showDetails(item,token);if(updateRoute)$('main').scrollIntoView({block:'start',behavior:'instant'});$('preview-label').textContent=item.key;$('preview-caption').textContent=item.model?'드래그로 회전 · 휠로 확대':'보존된 실제 자료';$('preview-status').textContent='';$('media-controls').hidden=true;$('asset-views').hidden=true;$('full-image').hidden=true;$('preview').className='preview';
     $('viewer-controls').hidden=!item.model;
     if(item.document){await renderDocument(item.document.id,token);}
     else if(item.collection==='remake'&&(item.image||item.images.length)){showRemakeMedia(item);}
@@ -523,7 +541,7 @@ async function selectItem(id,updateRoute=true){
     else{if(item.images.length>1)showImages(item.images);else if(item.image)showImages([item.image]);else $('preview').innerHTML='<p class="empty">이 항목은 원문과 구조 자료를 제공합니다.<br>오른쪽 관련 파일에서 확인하세요.</p>';}
   }catch(e){if(token!==requestToken)return;$('preview-status').textContent='자료를 읽지 못했습니다.';console.error(e);}
 }
-function showDetails(item){
+function showDetails(item,token){
   $('character-context').hidden=!item.characterProfile;
   $('character-context').innerHTML=item.characterProfile?(item.kind==='expressions'?`<p>${escape(item.characterProfile.name)}의 표정 자료</p>`:characterMarkup(item.characterProfile)):'';
   $('detail-kind').textContent=categories[item.kind]?.[1]||'DOCUMENT';$('detail-title').textContent=item.title;$('detail-subtitle').textContent=item.subtitle;
@@ -533,14 +551,18 @@ function showDetails(item){
   attachModelFeedback($('notes'),item);
   const links=(item.files||[]).map(f=>`<a class="file-link" href="${f.url}?download=1" title="${escape(f.path)}"><b class="format">${escape(f.format)}</b><span>${escape(f.name)}</span><small>${size(f.bytes)} ↓</small></a>`);
   $('files').innerHTML=`<div class="files-title"><span>관련 파일</span><span>${links.length}</span></div>${links.slice(0,5).join('')}${links.length>5?`<details><summary>파일 ${links.length-5}개 더 보기</summary>${links.slice(5).join('')}</details>`:''}`;
-  const related=(item.related||[]).map(id=>byId.get(id)).filter(Boolean);
   $('related').innerHTML=(item.targetComparison?`<a class="asset-board-link" href="${item.targetComparison}">Original ↔ Target 비교 ↗</a>`:'')+(item.assetBoard?`<a class="asset-board-link" href="${item.assetBoard}">건물·다리·공원 에셋 목록 ↗</a>`:'');
-  if(related.length){
-    showLinked(item,related);
+  const relatedIds=item.related||[];
+  const renderRelated=rows=>{
+    if(token!==requestToken||!rows.length)return;
+    showLinked(item,rows);
     if(item.kind!=='work')document.querySelector('.inspect').after($('linked-board'));
     else document.querySelector('.inspect').before($('linked-board'));
     if(item.kind==='work')document.querySelector('.browse').hidden=true;
-  }
+  };
+  if(relatedIds.every(id=>byId.has(id)))renderRelated(relatedIds.map(id=>byId.get(id)));
+  else void Promise.all(relatedIds.map(id=>byId.get(id)||fetchItem(id).catch(()=>null)))
+    .then(rows=>renderRelated(rows.filter(Boolean)));
   $('copy-reference').hidden=false;$('copy-status').textContent='';
 }
 function showImages(images){
@@ -600,25 +622,59 @@ $('top').onclick=()=>{viewer?.view(true);$('top').setAttribute('aria-pressed','t
 $('zoom-in').onclick=()=>viewer?.zoom(.8);$('zoom-out').onclick=()=>viewer?.zoom(1.25);
 document.querySelector('.skip').onclick=e=>{e.preventDefault();$('main').focus();};
 $('copy-reference').onclick=async()=>{if(!current)return;const text=[current.title,location.href,...current.files.map(f=>f.path)].join('\n');try{await navigator.clipboard.writeText(text);$('copy-status').textContent='자료 링크와 원본 경로를 복사했습니다.';}catch{$('copy-status').textContent='복사를 허용하지 않았습니다. 관련 파일 링크를 이용하세요.';}};
-$('guide').onclick=()=>{const row=catalog.find(x=>x.kind==='docs'&&x.key==='README.ko.md');if(!row)return;state={collection:'original',category:'docs',status:'',q:'',group:'',chapter:'',page:1,item:row.id};urlState();};
+$('guide').onclick=async()=>{
+  const source=location.hash;
+  if(catalogRequest)await catalogRequest.promise;
+  if(location.hash!==source)return;
+  if(guideDocumentId){
+    location.hash='#'+new URLSearchParams({document:guideDocumentId});
+    return;
+  }
+  if(catalogScope!=='full')await refreshLibrary('full');
+  if(location.hash!==source)return;
+  const row=catalog.find(x=>x.kind==='docs'&&x.key==='README.ko.md');if(!row)return;
+  state={collection:'original',category:'docs',status:'',q:'',group:'',chapter:'',page:1,item:row.id};urlState();
+};
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!document.querySelector('.searchbox').hidden&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();$('search').focus();}});
 window.addEventListener('hashchange',readRoute);
-async function refreshLibrary(){
+function requiredCatalogScope(){
+  return catalogScope==='full'||state.collection==='original'?'full':'remake';
+}
+function refreshLibrary(scope=requiredCatalogScope()){
+  if(catalogRequest?.scope==='full'||catalogRequest?.scope===scope)return catalogRequest.promise;
+  const request={scope};
+  catalogRequest=request;
   const button=$('refresh-library');button.disabled=true;button.textContent='자료 확인 중…';
   detailsCache.clear();
   resetArtworkSelections();
-  try{const data=await readJson('/api/catalog');catalog=data.items;counts={...data.counts,characters:catalog.filter(row=>row.collection==='remake'&&(['art','expressions','characterwork'].includes(row.kind)||row.kind==='work'&&row.group==='Arcturus NPC')).length};byId=new Map(catalog.map(x=>[x.id,x]));current=null;gallery?.clear();readRoute();connectionState(true);
-    $('catalog-updated').textContent=new Date(data.updated).toLocaleDateString('ko-KR');$('catalog-updated').dateTime=data.updated;
-    document.querySelector('.connection').textContent=data.contributionErrors.length?`기록 ${data.contributionErrors.length}개 확인 필요`:'최신 기록 연결됨';
-  }catch(e){requestToken++;catalog=[];counts={};byId.clear();current=null;observer?.disconnect();resetThumbnails();clearPreview();
-    for(const id of ['preview','cards','stats','notes','files','related','character-context','detail-state','detail-summary','detail-subtitle','preview-caption','catalog-updated'])$(id).replaceChildren();
-    for(const id of ['viewer-controls','media-controls','asset-views','full-image','copy-reference'])$(id).hidden=true;
-    if(gameRoute(location.hash).game!=='arcturus'||new URLSearchParams(location.hash.slice(1)).get('category')==='buildings'){readRoute();}else{makeNavigation();buildingView(true);}
-    $('total').textContent='';$('result-count').textContent='';$('detail-title').textContent='자료 연결 대기';$('more-results').parentElement.hidden=true;clearLinked();
-    document.querySelector('.connection').textContent='자료 연결 없음';$('preview-status').textContent='이 PC의 원본이 연결되면 자료를 표시합니다.';connectionState(false);
-  }
-  finally{button.disabled=false;button.textContent='자료 새로고침';}
+  request.promise=(async()=>{
+    try{
+      const data=await readJson(scope==='remake'?'/api/catalog?collection=remake':'/api/catalog');
+      if(catalogRequest!==request)return;
+      catalogScope=data.collection==='remake'?'remake':'full';
+      guideDocumentId=data.guideDocumentId;
+      catalog=data.items;
+      counts={...data.counts,characters:catalog.filter(row=>row.collection==='remake'&&isCharacter(row)).length};
+      byId=new Map(catalog.map(row=>[row.id,row]));
+      if(gameRoute(location.hash).game!=='arcturus')return;
+      current=null;gallery?.clear();readRoute();connectionState(true);
+      $('catalog-updated').textContent=new Date(data.updated).toLocaleDateString('ko-KR');$('catalog-updated').dateTime=data.updated;
+      document.querySelector('.connection').textContent=data.contributionErrors.length?`기록 ${data.contributionErrors.length}개 확인 필요`:'최신 기록 연결됨';
+    }catch{
+      if(catalogRequest!==request)return;
+      catalogScope=undefined;guideDocumentId=undefined;catalog=[];counts={};byId.clear();
+      if(gameRoute(location.hash).game!=='arcturus')return;
+      requestToken++;current=null;observer?.disconnect();resetThumbnails();clearPreview();
+      for(const id of ['preview','cards','stats','notes','files','related','character-context','detail-state','detail-summary','detail-subtitle','preview-caption','catalog-updated'])$(id).replaceChildren();
+      for(const id of ['viewer-controls','media-controls','asset-views','full-image','copy-reference'])$(id).hidden=true;
+      makeNavigation();buildingView(true);
+      $('total').textContent='';$('result-count').textContent='';$('detail-title').textContent='자료 연결 대기';$('more-results').parentElement.hidden=true;clearLinked();
+      document.querySelector('.connection').textContent='자료 연결 없음';$('preview-status').textContent='이 PC의 원본이 연결되면 자료를 표시합니다.';connectionState(false);
+    }finally{
+      if(catalogRequest===request){catalogRequest=undefined;button.disabled=false;button.textContent='자료 새로고침';}
+    }
+  })();
+  return request.promise;
 }
 $('refresh-library').onclick=()=>gameRoute(location.hash).game!=='arcturus'?gameLibrary.refresh():refreshLibrary();$('logout').hidden=localFilesOnly||location.hostname!=='remake.genesisframeworks.com';
 readRoute();
-if(gameRoute(location.hash).game==='arcturus')await refreshLibrary();
