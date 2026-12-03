@@ -1,37 +1,124 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uncharted Chronicle · 언차티드 크로니클</title>
-<link rel="stylesheet" href="voyagers.css">
-<script type="module" src="voyagers.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#0c171e">
+  <meta name="description" content="교역으로 항구와 함대를 키우는 PC 해양 전략 RPG, 언차티드 크로니클. 네 명의 항해자와 한양 출항 영상을 만나보세요.">
+  <title>언차티드 크로니클 · Genesis Frameworks</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="voyagers.css">
+  <script type="module" src="voyagers.js"></script>
 </head>
-<body>
-<nav><a href="./?library#game=uncharted-chronicle&section=overview">← Remake</a><a href="#systems">Celestial Cycle</a><a href="#captains">항해자</a><a href="#sea">항해</a></nav>
-<p id="status" role="status">항해자와 해도를 불러옵니다.</p>
-<main hidden>
-  <header><h1><img id="title" fetchpriority="high" alt="언차티드 크로니클"></h1>
-    <a class="start" href="#captains">새 항해</a>
+<body data-custom-connection>
+  <a class="skip-link" href="#main" data-copy="skip">본문으로 건너뛰기</a>
+  <header id="top" class="site-header">
+    <div class="wrap site-header__inner">
+      <a class="site-brand" href="#top">
+        <img id="compass" width="24" height="24" alt="" hidden>
+        <span lang="en">Uncharted Chronicle</span>
+      </a>
+      <nav class="section-nav" aria-label="게임 소개" data-label="navigation">
+        <a href="#systems" data-copy="navTools">세계 제작 도구</a>
+        <a href="#captains" data-copy="navCaptains">항해자</a>
+        <a href="#sea" data-copy="navVoyage">출항 영상</a>
+      </nav>
+      <nav class="languages" aria-label="언어" data-label="languages">
+        <a href="?lang=ko" data-language="ko" lang="ko" hreflang="ko" aria-label="한국어" aria-current="true">KO</a>
+        <a href="?lang=en" data-language="en" lang="en" hreflang="en" aria-label="English">EN</a>
+      </nav>
+    </div>
   </header>
-  <section id="systems">
-    <p>PC 해양 전략 RPG · 개발 중</p>
-    <h2 lang="en">Presenting: Celestial Cycle</h2>
-    <p>항해의 하늘과 바다를 만드는 Unity 도구</p>
-    <a href="https://cc.genesisframeworks.com/"><img id="collection" loading="lazy" alt="Celestial Cycle 제품 컬렉션"><span>세계 제작 도구 살펴보기 ↗</span></a>
-  </section>
-  <section id="captains" aria-label="항해자 선택">
-    <img id="cover" alt="">
-    <div id="profile" aria-live="polite"></div>
-    <a class="start mobile-start" href="#sea">항해 시작</a>
-    <div id="rail"><button id="prev" aria-label="이전 항해자"></button><div id="faces"></div><button id="next" aria-label="다음 항해자"></button><a class="start" href="#sea">항해 시작</a></div>
-  </section>
-  <section id="sea">
-    <div><h2>다음 항해는<br>항구에서 시작된다</h2>
-    <p>교역으로 얻은 부를 어디에 투자할까? 항구에 새 건물을 세우고, 함장을 배치해 다음 원정을 준비하라.</p>
-    <a href="./#game=uncharted-chronicle&section=ships">함선과 해양괴수 보기 ↗</a></div>
-    <figure id="voyage"></figure>
-  </section>
-</main>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="game-title">
+      <img id="hero-art" class="hero__art" width="1672" height="941" alt="" fetchpriority="high" hidden>
+      <div class="wrap hero__inner">
+        <div class="hero__copy">
+          <p class="eyebrow" data-copy="genre">PC 해양 전략 RPG · 개발 중</p>
+          <h1 id="game-title">
+            <img id="wordmark" class="hero__mark" width="1000" height="454" alt="" hidden>
+            <span data-copy="gameTitle">언차티드 크로니클</span>
+          </h1>
+          <p class="hero__lead" data-copy="heroLead">바다를 건너 교역하고, 수익을 항구와 함대에 투자해 다음 원정을 준비하세요.</p>
+          <div class="hero__actions">
+            <a class="button button--primary" href="#captains"><span data-copy="choose">항해자 선택</span><span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="button button--secondary" href="#sea" data-copy="watch">출항 영상 보기</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="systems" class="wrap section systems" aria-labelledby="systems-title">
+      <div class="section-intro">
+        <p class="eyebrow" data-copy="systemsEyebrow">세계 제작 도구</p>
+        <h2 id="systems-title" lang="en">Celestial Cycle</h2>
+        <p data-copy="systemsLead">한양 항구가 있는 Unity 월드맵의 하늘과 조명을 만들고, 출항 영상에 등장할 함선을 조립했습니다.</p>
+        <a class="text-link" href="https://cc.genesisframeworks.com/"><span data-copy="systemsLink">Celestial Cycle 살펴보기</span><span class="arrow" aria-hidden="true">↗</span></a>
+      </div>
+      <ul class="systems__list">
+        <li>
+          <img id="system-sky" width="36" height="36" alt="" hidden>
+          <div><h3 lang="en">Dynamic Day &amp; Night</h3><p data-copy="skyDetail">월드맵의 시간대, 하늘과 조명</p></div>
+        </li>
+        <li>
+          <img id="system-ship" width="36" height="36" alt="" hidden>
+          <div><h3 data-copy="shipName">모듈형 함선</h3><p data-copy="shipDetail">한양을 떠나는 갤리온에 사용한 선체와 돛</p></div>
+        </li>
+      </ul>
+    </section>
+
+    <section id="captains" class="section captains" aria-labelledby="captains-title">
+      <div class="wrap">
+        <div class="section-intro captains__intro">
+          <h2 id="captains-title" data-copy="captainsTitle">어느 항해자로 출항할까요?</h2>
+          <p data-copy="captainsLead">항해자를 선택해 출신과 동료, 출항지를 살펴보세요.</p>
+        </div>
+        <div id="captain-loading" aria-busy="true">
+          <p id="load-status" role="status" data-copy="loading">항해자 정보를 불러오는 중입니다.</p>
+          <button id="retry" class="button button--secondary" type="button" data-copy="retry" hidden>다시 연결</button>
+          <a id="open-local" class="text-link" href="http://127.0.0.1:8899/uncharted.html" data-copy="openLocal" hidden>이 PC에서 열기</a>
+        </div>
+        <div id="captain-picker" class="captain-picker" hidden>
+          <div class="captain-picker__controls">
+            <button id="prev" class="step-button" type="button" aria-label="이전 항해자" data-label="previous"><span aria-hidden="true">‹</span></button>
+            <div id="captain-tabs" class="captain-tabs" role="tablist" aria-label="항해자 선택" data-label="choose"></div>
+            <button id="next" class="step-button" type="button" aria-label="다음 항해자" data-label="next"><span aria-hidden="true">›</span></button>
+          </div>
+          <div id="captain-panels"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sea" class="wrap section sea" aria-labelledby="sea-title">
+      <div class="section-intro">
+        <p class="eyebrow" data-copy="seaEyebrow">한양 출항</p>
+        <h2 id="sea-title" data-copy="seaTitle">다음 항해는 항구에서 시작됩니다</h2>
+        <p data-copy="seaLead">교역으로 얻은 수익을 항구에 투자하고, 새 함선에 함장을 배치해 다음 원정을 준비하세요.</p>
+        <a class="text-link" href="./#game=uncharted-chronicle&amp;section=ships"><span data-copy="fleetLink">함선과 해양괴수 보기</span><span class="arrow" aria-hidden="true">↗</span></a>
+      </div>
+      <figure class="film">
+        <div id="voyage-stage" class="film__stage">
+          <img id="voyage-poster" width="1152" height="648" alt="" loading="lazy" hidden>
+          <button id="play" class="film__play" type="button" hidden>
+            <span class="play-icon" aria-hidden="true"></span><span data-copy="play">한양 출항 재생</span>
+          </button>
+          <p id="video-status" data-copy="videoLoading">출항 영상을 불러오는 중입니다.</p>
+        </div>
+        <figcaption class="film__caption">
+          <span data-copy="filmCaption">Unity에서 연출한 개발 중 장면</span>
+          <a id="watch-youtube" class="text-link" hidden><span data-copy="youtube">YouTube에서 보기</span><span class="arrow" aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <a href="https://www.genesisframeworks.com/" lang="en">Genesis Frameworks</a>
+      <a class="text-link" href="./?library#game=uncharted-chronicle&amp;section=overview"><span data-copy="archive">Remake 개발 자료</span><span class="arrow" aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
 </body>
 </html>

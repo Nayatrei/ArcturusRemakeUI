@@ -371,6 +371,7 @@ test('PDF reads use registered IDs, a cancellation signal and private source opt
 });
 test('direct local opening keeps the selected subject or map and stays on the companion',()=>{
   assert.equal(client.localViewUrl('https://nayatrei.github.io/ArcturusRemakeUI/target-comparison.html?set=ragnie-buildings&cell=RGN-06'),'http://127.0.0.1:8899/target-comparison.html?set=ragnie-buildings&cell=RGN-06');
+  assert.equal(client.localViewUrl('https://nayatrei.github.io/ArcturusRemakeUI/uncharted.html?lang=en#captains'),'http://127.0.0.1:8899/uncharted.html?lang=en#captains');
   assert.equal(client.localViewUrl('https://remake.genesisframeworks.com/#collection=original&category=maps'),'http://127.0.0.1:8899/#collection=original&category=maps');
   assert.equal(client.localViewUrl('https://example.org/files/unknown'),'http://127.0.0.1:8899/');
 });
