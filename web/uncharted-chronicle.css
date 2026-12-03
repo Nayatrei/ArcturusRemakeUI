@@ -1,4 +1,37 @@
 .chronicle-project { min-inline-size: 0; container-type: inline-size; }
+.uc-launch { background: #101820; color: #fff5df; word-break: keep-all; overflow-wrap: anywhere; }
+.uc-key { position: relative; isolation: isolate; display: grid; align-items: center; min-height: 56cqi; }
+.uc-key > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 65% top; }
+.uc-key::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#0a1421ed,#11192699 39%,transparent 66%); }
+.uc-key > div { padding: 6cqi; }
+.uc-launch small, .uc-launch a { color: #f4d28f; font-weight: 600; }
+.uc-key h1 { font-size: clamp(1rem,2cqi,2rem); margin: 2cqi 0; letter-spacing: .09em; color: #fff5df; }
+.uc-key h1 span { display: block; font: small-caps 7.3cqi/.98 Georgia,serif; letter-spacing: -.04em; margin-bottom: .22em; }
+.uc-launch p { color: #eee8de; font-size: clamp(1rem,1.5cqi,1.45rem); line-height: 1.8; }
+.uc-launch button, .uc-launch a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; font: inherit; cursor: pointer; }
+.uc-launch button { border: 0; border-radius: 0; background: transparent; color: inherit; }
+.uc-key button { margin-top: 1cqi; padding: .8em 1.5em; color: #102032; background: #f4d28f; font-weight: 700; }
+.uc-launch :is(a,button):hover { text-decoration: underline; text-underline-offset: .3em; }
+.uc-launch :focus-visible { outline: 3px solid #f4d28f; outline-offset: 3px; }
+.uc-launch nav { display: grid; grid-template-columns: repeat(4,1fr); padding: 1cqi; border-block: 1px solid #917b54; }
+.uc-chapter { display: grid; grid-template-columns: 4fr 5fr; align-items: center; gap: 5cqi; padding: 7cqi 5cqi; }
+.uc-chapter h2 { font-size: clamp(1.6rem,3.8cqi,3.8rem); line-height: 1.25; margin: .4em 0; color: #fff5df; }
+.uc-chapter figure { margin: 0; min-width: 0; }
+.uc-chapter img { display: block; width: 100%; height: auto; }
+.uc-chapter figcaption { color: #c9c4b8; margin-top: .6em; font-size: .875rem; }
+.uc-chapter a { margin-right: 1em; }
+.uc-sea { background: #182d36; grid-template-columns: 5fr 4fr; }
+.uc-sea figure { order: -1; }
+.uc-archive > summary { padding: 1.3em; cursor: pointer; color: var(--gold); }
+@container (max-width: 720px) {
+  .uc-key:has(img) { padding-top: 54cqi; }
+  .uc-key > img { height: 78cqi; }
+  .uc-key::before { background: linear-gradient(transparent 36cqi,#101820df 58cqi,#101820 77cqi); }
+  .uc-key h1 span { font-size: 12cqi; }
+  .uc-launch nav { grid-template-columns: 1fr 1fr; }
+  .uc-chapter { grid-template-columns: 1fr; padding: 10cqi 6cqi; }
+  .uc-sea figure { order: 0; }
+}
 .chronicle-page-heading { margin-block-end: 24px; }
 .chronicle-page-heading h1 { margin: 0; font-size: clamp(1.75rem, 1.45rem + 1.25vw, 2.75rem); line-height: 1.25; overflow-wrap: anywhere; }
 .chronicle-page-heading h1:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
