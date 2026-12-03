@@ -45,6 +45,15 @@ body[data-active-game="uncharted-chronicle"] .sidebar > .side-note { display: no
 .chronicle-character-copy p { line-height: 1.65; }
 .chronicle-character-copy blockquote { white-space: pre-line; }
 .chronicle-character-images figure { margin-block: 0 24px; }
+.chronicle-faction-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 16px;
+}
+.chronicle-faction-roster > article { min-inline-size: 0; padding: 16px; border: 1px solid var(--line); background: var(--panel); }
+.chronicle-faction-roster h3 { margin-block: 0 8px; }
+.chronicle-faction-roster .chronicle-character-content.has-art { display: block; }
+.chronicle-faction-roster .chronicle-character-images figure { margin-block: 0; }
 .chronicle-copy p { margin-block: 0 16px; }
 .chronicle-copy h3 { font-size: 1rem; margin-block: 0 8px; }
 .chronicle-direction, .chronicle-deferred { max-inline-size: 80ch; }
@@ -58,7 +67,9 @@ body[data-active-game="uncharted-chronicle"] .sidebar > .side-note { display: no
 .chronicle-project .uc-toc ol { list-style: none; margin: 0; padding: 0; }
 .chronicle-project .uc-toc [aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .chronicle-project .uc-gdd > :first-child { margin-block-start: 0; }
-[data-chronicle-page="characters"] > .chronicle-gdd, [aria-labelledby="chronicle-character-references"] { margin-block-start: 32px; }
+[data-chronicle-page="characters"] > .chronicle-gdd,
+[aria-labelledby="chronicle-factions-heading"],
+[aria-labelledby="chronicle-character-references"] { margin-block-start: 32px; }
 @media (min-width: 1100px) { .chronicle-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) {
   #chronicle-categories { display: flex; flex-direction: row; overflow-x: auto; overflow-y: hidden; gap: 8px; }
