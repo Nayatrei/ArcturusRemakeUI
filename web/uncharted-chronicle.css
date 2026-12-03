@@ -1,13 +1,19 @@
 .chronicle-project { min-inline-size: 0; container-type: inline-size; }
+.chronicle-page-heading { margin-block-end: 24px; }
+.chronicle-page-heading h1 { margin: 0; font-size: clamp(1.75rem, 1.45rem + 1.25vw, 2.75rem); line-height: 1.25; overflow-wrap: anywhere; }
+.chronicle-page-heading h1:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.chronicle-parent { display: inline-flex; align-items: center; min-block-size: 44px; margin-block-end: 8px; color: var(--gold); }
 .chronicle-project .uc-heading h1 { font-family: inherit; font-weight: 600; line-height: 1.2; margin-block: 12px 16px; }
 .chronicle-direction p { line-height: 1.8; margin-block: 12px; }
 .chronicle-category-groups > section { margin-block: 32px; }
 .chronicle-category-groups h2 { line-height: 1.4; margin-block: 24px 16px; }
 #chronicle-categories .nav-button { min-height: 44px; white-space: nowrap; }
 #chronicle-categories { min-block-size: 0; overflow-y: auto; }
+body[data-active-game="uncharted-chronicle"] .sidebar > .side-note { display: none; }
 .chronicle-nav-group > .eyebrow { padding-inline: 12px; margin-block: 16px 8px; }
 .chronicle-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; list-style: none; padding: 0; }
 .chronicle-category-grid a { display: block; block-size: 100%; padding: 20px; border: 1px solid var(--line); color: var(--text); }
+.chronicle-category-grid a:hover { border-color: var(--gold); }
 .chronicle-category-grid > li:only-child { grid-column: 1 / -1; }
 .chronicle-fleet-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
 .chronicle-category-grid h3 { margin: 0 0 12px; }
@@ -26,13 +32,17 @@
 .chronicle-protagonist figure:first-of-type { max-inline-size: 48rem; }
 .chronicle-protagonist .chronicle-image { aspect-ratio: auto; }
 .chronicle-protagonist .chronicle-image img { block-size: auto; }
-.chronicle-part-nav { align-items: stretch; }
-.chronicle-part-nav a { flex: 1 1 18rem; padding: 12px 16px; border: 1px solid var(--line); }
-.chronicle-character-part { margin-block: 48px; }
-.chronicle-character-part > h2 { border-block-start: 1px solid var(--line); padding-block-start: 24px; scroll-margin-block-start: 96px; }
-.chronicle-character-part > article { margin-block: 32px; }
+.chronicle-part-nav { border-block-end: 1px solid var(--line); margin-block-end: 24px; }
+.chronicle-part-nav ul { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0; }
+.chronicle-part-nav a { display: flex; align-items: center; min-block-size: 44px; padding-inline: 6px; color: var(--muted); border-block-end: 2px solid transparent; }
+.chronicle-part-nav [aria-current="page"] { border-block-end-color: currentColor; color: var(--gold); font-weight: 700; }
+#game-library .chronicle-character-part > h2 { margin-block: 26px 12px; }
+.chronicle-character-part > p { max-inline-size: 76ch; line-height: 1.7; }
+.chronicle-character-part > article { border-block-end: 1px solid var(--line); padding-block: 20px; }
+.chronicle-character-part > article > h3 { margin-block: 0 8px; }
 .chronicle-character-content, .chronicle-character-content > div { min-inline-size: 0; }
 .chronicle-character-copy { max-inline-size: 65ch; }
+.chronicle-character-copy p { line-height: 1.65; }
 .chronicle-character-copy blockquote { white-space: pre-line; }
 .chronicle-character-images figure { margin-block: 0 24px; }
 .chronicle-copy p { margin-block: 0 16px; }
@@ -42,10 +52,15 @@
 .chronicle-project dd { margin: 8px 0 0; line-height: 1.8; }
 .chronicle-direction h2 { margin-block-start: 32px; }
 .chronicle-project .uc-table-scroll:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.chronicle-document-actions { margin-block: 8px 24px; }
+.chronicle-document-actions p { color: var(--muted); }
+.chronicle-project .uc-toc > h2 { font-size: 1rem; margin-block: 6px 8px; }
+.chronicle-project .uc-toc ol { list-style: none; margin: 0; padding: 0; }
+.chronicle-project .uc-toc [aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.chronicle-project .uc-gdd > :first-child { margin-block-start: 0; }
+[data-chronicle-page="characters"] > .chronicle-gdd, [aria-labelledby="chronicle-character-references"] { margin-block-start: 32px; }
 @media (min-width: 1100px) { .chronicle-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 800px) { .chronicle-project .uc-toc { max-block-size: 18rem; overflow-y: auto; } }
 @media (max-width: 800px) {
-  .chronicle-character-part > h2 { scroll-margin-block-start: 24px; }
   #chronicle-categories { display: flex; flex-direction: row; overflow-x: auto; overflow-y: hidden; gap: 8px; }
   .chronicle-nav-group, .chronicle-nav-group .navigation-list { display: contents; }
   .chronicle-nav-group > .eyebrow { display: none; }
@@ -55,5 +70,7 @@
 @container (min-width: 850px) {
   .chronicle-character-content.has-art { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; align-items: start; }
   .chronicle-project .uc-gdd-layout { grid-template-columns: 210px minmax(0, 1fr); }
-  .chronicle-project .uc-toc { position: sticky; inset-block-start: 20px; max-block-size: 85dvh; overflow-y: auto; }
+  .chronicle-project .chronicle-chapter .uc-gdd-layout { grid-template-columns: minmax(0, 1fr) 210px; }
+  .chronicle-project .chronicle-document-single-column .uc-gdd-layout { grid-template-columns: minmax(0, 1fr); }
+  .chronicle-project .uc-toc { position: sticky; inset-block-start: 96px; max-block-size: calc(100dvh - 112px); overflow-y: auto; }
 }
