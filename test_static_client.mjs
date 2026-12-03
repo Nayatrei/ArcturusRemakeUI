@@ -529,20 +529,21 @@ test('England keeps cover and delivered bust together without promoting producti
 
 test('new countries and reference documents have independent pages through the existing route',()=>{
   const document = {id:'regional-cast',title:'지역별 캐스팅',markdown:'## 문서 내용'};
-  const data = {documents:[document],gdd:{markdown:'## 독립 장'},characterLore:{state:'ready',cast:[],chapterStories:{
+  const data = {documents:[document],characterReview:['캐스팅 검토 기록'],gdd:{markdown:'## 독립 장'},characterLore:{state:'ready',cast:[],chapterStories:{
     portugal:{nameKo:'포르투갈 편',settingKo:'대서양 항구 배경'},
     '../../private':{nameKo:'허용되지 않는 편'},
   }}};
   const index = chroniclePage(data,gameRoute(chronicleHref('characters')));
   assert.match(index.content,/part=portugal/);
   assert.match(index.content,/doc=regional-cast/);
-  assert.doesNotMatch(index.content,/대서양 항구 배경|data-character-part|허용되지 않는 편/);
+  assert.doesNotMatch(index.content,/대서양 항구 배경|data-character-part|허용되지 않는 편|캐스팅 검토 기록/);
   const country = chroniclePage(data,gameRoute(chronicleHref('characters','','','portugal')));
   assert.equal(country.title,'포르투갈 편');assert.match(country.content,/대서양 항구 배경/);
   assert.doesNotMatch(country.content,/doc=regional-cast|지역별 캐스팅/);
   const reference = chroniclePage(data,gameRoute(chronicleHref('characters','','regional-cast')));
   assert.equal(reference.title,document.title);assert.equal(reference.document,document);
   assert.equal(reference.parent.href,chronicleHref('characters'));
+  assert.match(reference.content,/캐스팅 검토 기록/);
   assert.doesNotMatch(reference.content,/포르투갈 편|data-character-part/);
   const missing = chroniclePage(data,gameRoute(chronicleHref('characters','','','unregistered')));
   assert.equal(missing.title,'편을 찾을 수 없습니다');assert.doesNotMatch(missing.content,/data-character-part/);

@@ -59,7 +59,7 @@ export function createGameLibrary(root){
       void applyVoyageSkin(undefined);
       const enteringPage=['game','section','part','doc','chapter'].some(key=>previous?.[key]!==next[key]);
       if(enteringPage)window.scrollTo({top:0,left:0,behavior:'instant'});
-      await chronicleProject.show(root,next,enteringPage);return;
+      await chronicleProject.show(root,next,enteringPage && Boolean(previous));return;
     }
     if(!data)root.innerHTML=header()+'<div class="game-loading"><progress aria-label="대항해시대4 자료 불러오는 중"></progress></div>';
     try{

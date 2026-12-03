@@ -82,7 +82,6 @@ function characterIndex(data) {
     <h2 id="chronicle-character-references">캐릭터팀 지역·명단 검토</h2>
     <ul class="chronicle-category-grid">${(data.documents || []).map(doc=>`<li><a href="${chronicleHref('characters','',doc.id)}">
       <h3>${escape(doc.title)}</h3><p>${escape(doc.summary)}</p><span>${escape(doc.status)}</span></a></li>`).join('')}</ul>
-    <ul>${(data.characterReview || []).map(note=>`<li>${escape(note)}</li>`).join('')}</ul>
     </section>`;
 }
 
@@ -214,10 +213,16 @@ export function chroniclePage(data, route) {
   const isChapterPage = Boolean(chapter);
   if (doc) {
     const document = (data.documents || []).find(item=>item.id===doc);
+    let content = '';
+    if (!isChapterPage && doc === 'character-roster') content = characterRosterSummary(data.characterRoster);
+    if (!isChapterPage && doc === 'regional-cast' && data.characterReview?.length) {
+      content = `<section><h2>캐릭터팀 검토 기록</h2>
+        <ul>${data.characterReview.map(note=>`<li>${escape(note)}</li>`).join('')}</ul></section>`;
+    }
     return {
       title:document?.title || '캐릭터팀 자료',
       parent:isChapterPage && document ? parentPage(section, document) : parentPage(section),
-      content:doc === 'character-roster' && !isChapterPage ? characterRosterSummary(data.characterRoster) : '',
+      content,
       document,
       hasDocument:true,
     };
@@ -250,7 +255,7 @@ async function renderChronicleGdd(root, gdd, route, current) {
   const tocMarkup = '<nav class="uc-toc" aria-label="문서 목차"></nav>';
   const articleMarkup = '<article class="uc-gdd" aria-label="기획 문서"></article>';
   root.classList.toggle('chronicle-chapter', isChapterPage);
-  const showDocumentActions = route.section !== 'characters' || route.doc || route.chapter !== '';
+  const showDocumentActions = route.section === 'gdd' || route.doc;
   root.innerHTML = `${showDocumentActions ? `<div class="uc-actions chronicle-document-actions">
     <p>${escape(gdd.version)} · ${escape(gdd.status)}</p>
     ${sourceFile ? `<a href="${escape(sourceFile)}" target="_blank" rel="noopener">전체 문서 원문 ↗</a>` : ''}
