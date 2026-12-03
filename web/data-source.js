@@ -15,7 +15,7 @@ export function connectUrls(value){
 export function localViewUrl(current){
   const url=new URL(current);
   const name=url.pathname.split('/').pop();
-  const page=['target-comparison.html','town-assets.html'].includes(name)?name:'';
+  const page=['target-comparison.html','town-assets.html','uncharted.html'].includes(name)?name:'';
   return companion+'/'+page+url.search+url.hash;
 }
 export async function readJson(path,timeout=15000){
@@ -41,7 +41,7 @@ export function connectionState(connected){
   panel.querySelector('button').hidden=connected;
   panel.querySelector('a').hidden=connected;
 }
-if(localFilesOnly){
+if(localFilesOnly&&!document.body?.hasAttribute('data-custom-connection')){
   const panel=document.createElement('section');panel.id='local-connection';panel.setAttribute('aria-label','로컬 자료 연결');
   const label=document.createElement('span');label.setAttribute('role','status');label.textContent='이 PC의 원본을 확인하고 있습니다. 로컬 네트워크 접근 요청이 뜨면 허용해 주세요.';
   const direct=document.createElement('a');
