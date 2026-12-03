@@ -1,4 +1,3 @@
-import { ModelViewer, thumbnail, resetThumbnails } from './viewer.js';
 import { marked } from './vendor/marked/lib/marked.esm.js';
 import DOMPurify from './vendor/dompurify/dist/purify.es.mjs';
 import { readJson, sourceUrl, localFilesOnly, connectionState } from './data-source.js';
@@ -275,7 +274,37 @@ function showLinked(item,rows){
   }
   board.hidden=false;
 }
-const viewer=new ModelViewer($('preview'),message=>$('preview-status').textContent=message);
+let viewer, viewerModule, viewerPromise, previewRevision=0;
+function loadViewer(){
+  return viewerPromise??=import('./viewer.js').then(module=>viewerModule=module).catch(error=>{
+    viewerPromise=null;
+    throw error;
+  });
+}
+function clearPreview(){
+  previewRevision++;
+  if(viewer)viewer.clear();
+  else $('preview').replaceChildren();
+}
+function resetThumbnails(){viewerModule?.resetThumbnails();}
+function showThumbnail(file,img){
+  void loadViewer().then(module=>{
+    if(img.isConnected&&!$('arcturus-content').hidden)module.thumbnail(file,img);
+  },()=>{if(img.isConnected)img.remove();});
+}
+async function loadModelPreview(file){
+  const revision=previewRevision;
+  $('preview-status').textContent='3D 준비 중';
+  try{
+    const {ModelViewer}=await loadViewer();
+    if(revision!==previewRevision)return;
+    viewer??=new ModelViewer($('preview'),message=>$('preview-status').textContent=message);
+    viewer.setMaterial($('material').value);
+    await viewer.load(file);
+  }catch{
+    if(revision===previewRevision)$('preview-status').textContent='3D를 불러오지 못했습니다. 관련 파일에서 원본을 다운로드할 수 있습니다.';
+  }
+}
 let gallery,homeGallery;
 function buildingView(offline=false){
   clearLinked();homeGallery?.clear();homeGallery=null;
@@ -287,7 +316,7 @@ function buildingView(offline=false){
   $('materials-view').setAttribute('aria-current',buildings&&!compare?'page':'false');
   if(!compare)return false;
   $('title').textContent='원작에서, 새로운 풍경으로.';$('total').textContent='';
-  requestToken++;observer?.disconnect();viewer.clear();current=null;
+  requestToken++;observer?.disconnect();clearPreview();current=null;
   gallery??=createComparison($('building-gallery'),{onChoose:(set,cell)=>{
     const params=new URLSearchParams(location.hash.slice(1));params.set('set',set);params.set('cell',cell);
     history.replaceState(null,'','#'+params);
@@ -306,7 +335,7 @@ function readRoute(){
   const game=gameRoute(location.hash),dk4=game.game==='dk4',chronicle=game.game==='uncharted-chronicle',library=dk4||chronicle,returning=!library&&activeGame!=='arcturus';
   if(library&&activeGame==='arcturus'){
     clearTimeout(filterTimer);
-    arcturusScroll=window.scrollY;requestToken++;observer?.disconnect();resetThumbnails();viewer.clear();
+    arcturusScroll=window.scrollY;requestToken++;observer?.disconnect();resetThumbnails();clearPreview();
     clearLinked();gallery?.clear();homeGallery?.clear();homeGallery=null;
     window.scrollTo(0,0);
   }
@@ -391,7 +420,7 @@ function renderCategory(){
   const selected=byId.get(state.item);
   document.querySelector('.inspect').hidden=!selected;
   if(selected&&inCategory(selected))selectItem(selected.id,false);
-  else {requestToken++;viewer.clear();current=null;}
+  else {requestToken++;clearPreview();current=null;}
 }
 function renderCards(){
   observer?.disconnect();resetThumbnails();homeGallery?.clear();homeGallery=null;
@@ -413,7 +442,7 @@ function renderCards(){
       const row=byId.get(el.dataset.id);
       const sprite=el.querySelector('canvas');
       if(sprite)drawSprite(sprite,row.image.url,row.crop);
-      const img=el.querySelector('img[data-file]');if(img)thumbnail(row.model,img);
+      const img=el.querySelector('img[data-file]');if(img)showThumbnail(row.model,img);
     }
   },{rootMargin:'260px'});
   if(!list.length){cards.innerHTML='<p class="empty">일치하는 자료가 없습니다.</p>';return;}
@@ -481,17 +510,17 @@ async function drawSprite(canvas,url,rect){
   try{await image.decode();if(!canvas.isConnected||canvas.dataset.drawToken!==drawToken)return;const context=canvas.getContext('2d');context.clearRect(0,0,canvas.width,canvas.height);context.imageSmoothingEnabled=false;const [x,y,w,h]=rect;if(!w||!h)return;const scale=Math.min((canvas.width-16)/w,(canvas.height-16)/h);const dw=w*scale,dh=h*scale;context.drawImage(image,x,y,w,h,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);}catch{canvas.setAttribute('aria-label','원본 프레임을 읽을 수 없습니다.');}
 }
 async function selectItem(id,updateRoute=true){
-  const token=++requestToken;state.item=id;if(updateRoute)urlState(true);
+  const token=++requestToken;clearPreview();state.item=id;if(updateRoute)urlState(true);
   document.querySelector('.inspect').hidden=false;clearLinked();
   $('cards').querySelectorAll('.card').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.id===id)));
   try{const item=await fetchItem(id);if(token!==requestToken)return;
     current=item;showDetails(item);if(updateRoute)$('main').scrollIntoView({block:'start',behavior:'instant'});$('preview-label').textContent=item.key;$('preview-caption').textContent=item.model?'드래그로 회전 · 휠로 확대':'보존된 실제 자료';$('preview-status').textContent='';$('media-controls').hidden=true;$('asset-views').hidden=true;$('full-image').hidden=true;$('preview').className='preview';
     $('viewer-controls').hidden=!item.model;
-    if(item.document){viewer.clear();await renderDocument(item.document.id,token);}
+    if(item.document){await renderDocument(item.document.id,token);}
     else if(item.collection==='remake'&&(item.image||item.images.length)){showRemakeMedia(item);}
-    else if(item.model){$('orbit').setAttribute('aria-pressed','true');$('top').setAttribute('aria-pressed','false');await viewer.load(item.model);}
-    else if(item.spriteMetadata){viewer.clear();await renderSprite(item,token);}
-    else{viewer.clear();if(item.images.length>1)showImages(item.images);else if(item.image)showImages([item.image]);else $('preview').innerHTML='<p class="empty">이 항목은 원문과 구조 자료를 제공합니다.<br>오른쪽 관련 파일에서 확인하세요.</p>';}
+    else if(item.model){$('orbit').setAttribute('aria-pressed','true');$('top').setAttribute('aria-pressed','false');await loadModelPreview(item.model);}
+    else if(item.spriteMetadata){await renderSprite(item,token);}
+    else{if(item.images.length>1)showImages(item.images);else if(item.image)showImages([item.image]);else $('preview').innerHTML='<p class="empty">이 항목은 원문과 구조 자료를 제공합니다.<br>오른쪽 관련 파일에서 확인하세요.</p>';}
   }catch(e){if(token!==requestToken)return;$('preview-status').textContent='자료를 읽지 못했습니다.';console.error(e);}
 }
 function showDetails(item){
@@ -523,9 +552,9 @@ function showRemakeMedia(item){
   const videos=new Map((item.videos||[]).map((clip,i)=>['video-'+i,clip]));
   const views=[...(item.pair&&pictures.length>1?[{id:'pair',label:item.modelReviewRevision?'제작 원화 / 3D':'원작 / 리메이크'}]:[]),...pictures.map((f,i)=>({id:String(i),label:f.caption})),...(item.model?[{id:'3d',label:'3D 모델'}]:[]),...Array.from(videos,([id,clip])=>({id,label:clip.caption}))];
   $('asset-views').hidden=views.length<2;$('asset-views').innerHTML=views.map(v=>`<button data-view="${v.id}" aria-pressed="false">${escape(v.label)}</button>`).join('');
-  const change=async id=>{viewer.clear();$('viewer-controls').hidden=id!=='3d';$('full-image').hidden=id==='3d';$('preview-status').textContent='';
+  const change=async id=>{clearPreview();$('viewer-controls').hidden=id!=='3d';$('full-image').hidden=id==='3d';$('preview-status').textContent='';
     $('asset-views').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===id)));
-    if(id==='3d'){await viewer.load(item.model);$('preview-caption').textContent='드래그로 회전 · 휠로 확대';return;}
+    if(id==='3d'){$('preview-caption').textContent='드래그로 회전 · 휠로 확대';await loadModelPreview(item.model);return;}
     if(videos.has(id)){
       const clip=videos.get(id),video=document.createElement('video');
       video.controls=true;video.playsInline=true;video.preload='metadata';
@@ -556,7 +585,7 @@ async function renderDocument(id,token){
 async function openDocument(id){
   $('character-context').hidden=true;$('character-context').replaceChildren();
   document.querySelector('.inspect').hidden=false;
-  const token=++requestToken;viewer.clear();
+  const token=++requestToken;clearPreview();
   $('preview-label').textContent='개발 자료';$('detail-kind').textContent='DOCUMENT';$('detail-title').textContent='연결된 문서';$('detail-subtitle').textContent='원문과 근거를 따라 읽습니다.';
   for(const name of ['stats','notes','related','detail-state','detail-summary'])$(name).replaceChildren();$('files').innerHTML=`<a class="file-link" href="${sourceUrl('/files/'+encodeURIComponent(id))}?download=1">원문 다운로드 ↓</a>`;
   $('copy-reference').hidden=true;current=null;
@@ -566,9 +595,9 @@ function filtersChanged(){state.q=$('search').value;state.group=$('group').value
 $('search').oninput=()=>{clearTimeout(filterTimer);filterTimer=setTimeout(filtersChanged,200);};$('group').onchange=filtersChanged;$('chapter').onchange=filtersChanged;
 $('status-filter').onchange=filtersChanged;
 $('clear').onclick=()=>{state.q='';state.group='';state.chapter='';state.status='';state.page=1;state.item='';urlState(true);renderCategory();};
-$('orbit').onclick=()=>{viewer.view(false);$('orbit').setAttribute('aria-pressed','true');$('top').setAttribute('aria-pressed','false');};
-$('top').onclick=()=>{viewer.view(true);$('top').setAttribute('aria-pressed','true');$('orbit').setAttribute('aria-pressed','false');};$('reset').onclick=()=>viewer.view(false);$('material').onchange=()=>viewer.setMaterial($('material').value);
-$('zoom-in').onclick=()=>viewer.zoom(.8);$('zoom-out').onclick=()=>viewer.zoom(1.25);
+$('orbit').onclick=()=>{viewer?.view(false);$('orbit').setAttribute('aria-pressed','true');$('top').setAttribute('aria-pressed','false');};
+$('top').onclick=()=>{viewer?.view(true);$('top').setAttribute('aria-pressed','true');$('orbit').setAttribute('aria-pressed','false');};$('reset').onclick=()=>viewer?.view(false);$('material').onchange=()=>viewer?.setMaterial($('material').value);
+$('zoom-in').onclick=()=>viewer?.zoom(.8);$('zoom-out').onclick=()=>viewer?.zoom(1.25);
 document.querySelector('.skip').onclick=e=>{e.preventDefault();$('main').focus();};
 $('copy-reference').onclick=async()=>{if(!current)return;const text=[current.title,location.href,...current.files.map(f=>f.path)].join('\n');try{await navigator.clipboard.writeText(text);$('copy-status').textContent='자료 링크와 원본 경로를 복사했습니다.';}catch{$('copy-status').textContent='복사를 허용하지 않았습니다. 관련 파일 링크를 이용하세요.';}};
 $('guide').onclick=()=>{const row=catalog.find(x=>x.kind==='docs'&&x.key==='README.ko.md');if(!row)return;state={collection:'original',category:'docs',status:'',q:'',group:'',chapter:'',page:1,item:row.id};urlState();};
@@ -581,7 +610,7 @@ async function refreshLibrary(){
   try{const data=await readJson('/api/catalog');catalog=data.items;counts={...data.counts,characters:catalog.filter(row=>row.collection==='remake'&&(['art','expressions','characterwork'].includes(row.kind)||row.kind==='work'&&row.group==='Arcturus NPC')).length};byId=new Map(catalog.map(x=>[x.id,x]));current=null;gallery?.clear();readRoute();connectionState(true);
     $('catalog-updated').textContent=new Date(data.updated).toLocaleDateString('ko-KR');$('catalog-updated').dateTime=data.updated;
     document.querySelector('.connection').textContent=data.contributionErrors.length?`기록 ${data.contributionErrors.length}개 확인 필요`:'최신 기록 연결됨';
-  }catch(e){requestToken++;catalog=[];counts={};byId.clear();current=null;observer?.disconnect();resetThumbnails();viewer.clear();
+  }catch(e){requestToken++;catalog=[];counts={};byId.clear();current=null;observer?.disconnect();resetThumbnails();clearPreview();
     for(const id of ['preview','cards','stats','notes','files','related','character-context','detail-state','detail-summary','detail-subtitle','preview-caption','catalog-updated'])$(id).replaceChildren();
     for(const id of ['viewer-controls','media-controls','asset-views','full-image','copy-reference'])$(id).hidden=true;
     if(gameRoute(location.hash).game!=='arcturus'||new URLSearchParams(location.hash.slice(1)).get('category')==='buildings'){readRoute();}else{makeNavigation();buildingView(true);}
