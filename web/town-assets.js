@@ -1,21 +1,27 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { release, materialMode } from './viewer.js';
 import { readJson, pageUrl, connectionState } from './data-source.js';
 
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const loader=new GLTFLoader(),memory=new Map();
+const memory=new Map();
+let previewTools;
+function loadPreviewTools(){
+  return previewTools??=Promise.all([
+    import('three'),import('three/addons/loaders/GLTFLoader.js'),import('./viewer.js')
+  ]).then(([THREE,{GLTFLoader},{release,materialMode}])=>({THREE,loader:new GLTFLoader(),release,materialMode})).catch(error=>{
+    previewTools=null;
+    throw error;
+  });
+}
 let townObserver;
 let data,category='all',query='',batchId='',generation=0,abort,renderer,scene,camera;
 const map=new URLSearchParams(location.search).get('map')||'dome1';
 const route=new URLSearchParams(location.hash.slice(1));category=route.get('group')||'all';query=route.get('q')||'';batchId=route.get('batch')||(location.hash?'':new URLSearchParams(location.search).get('batch'))||'';
 
-function initRenderer(){
+function initRenderer(THREE){
   if(renderer)return;
   renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.setSize(480,420,false);renderer.setClearColor(0x181818);renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,10000);
 }
-function frame(object,direction){
+function frame(THREE,object,direction){
   const bounds=new THREE.Box3().setFromObject(object),size=bounds.getSize(new THREE.Vector3()),radius=Math.max(size.length()/2,.01);
   object.position.sub(bounds.getCenter(new THREE.Vector3()));object.updateMatrixWorld(true);
   camera.position.copy(direction.clone().normalize().multiplyScalar(radius*4));camera.lookAt(0,0,0);camera.near=radius/100;camera.far=radius*10;camera.updateMatrixWorld(true);
@@ -32,23 +38,26 @@ async function renderModels(rows,token){
   let ready=0,failed=0;
   for(const entry of rows){
     if(token!==generation)return;
-    const card=document.getElementById(entry.code);let object;
+    const card=document.getElementById(entry.code);let object,tools;
     try{
       if(memory.has(entry.code)){showPictures(card,memory.get(entry.code));ready++;continue;}
+      tools=await loadPreviewTools();
+      if(token!==generation)return;
+      const {THREE,loader,materialMode}=tools;
       const response=await fetch(entry.model.url,{signal:abort.signal});if(!response.ok)throw Error('source');
       const buffer=await response.arrayBuffer();if(token!==generation)return;
       object=(await loader.parseAsync(buffer,'/')).scene;if(token!==generation)return;
-      initRenderer();materialMode(object,'original');scene.add(object);
+      initRenderer(THREE);materialMode(object,'original');scene.add(object);
       const pictures=[];
       for(const direction of [new THREE.Vector3(.9,.8,1.2),new THREE.Vector3(-.9,.8,-1.2)]){
-        frame(object,direction);renderer.render(scene,camera);pictures.push(renderer.domElement.toDataURL('image/webp',.92));
+        frame(THREE,object,direction);renderer.render(scene,camera);pictures.push(renderer.domElement.toDataURL('image/webp',.92));
       }
       memory.set(entry.code,pictures);showPictures(card,pictures);ready++;
     }catch(error){
       if(token!==generation)return;
       failed++;card.querySelectorAll('.view-state').forEach(x=>x.textContent='이미지 확인 필요 · 3D 원본 보기 이용');
       console.error('Town asset preview failed',entry.code,error);
-    }finally{if(object){scene?.remove(object);release(object);}}
+    }finally{if(object){scene?.remove(object);tools.release(object);}}
     if(token===generation&&batchId)$('town-render-status').textContent=`미리보기 ${ready} / ${rows.length}종${failed?` · 확인 필요 ${failed}종`:''}`;
   }
   if(token===generation&&batchId){$('town-list').setAttribute('aria-busy','false');$('town-render-status').textContent=rows.length?`${ready}종 · 두 방향 미리보기${failed?` · 확인 필요 ${failed}종`:''}`:'';$('town-export').disabled=!batchId||!!query||!!failed||!rows.length;}
