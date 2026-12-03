@@ -60,11 +60,16 @@ async function start() {
   el(location.hash.slice(1))?.scrollIntoView();
   if (/^[\w-]{11}$/.test(data.youtube || '')) {
     const video = node('iframe');
+    video.referrerPolicy = 'strict-origin';
     video.src = 'https://www.youtube-nocookie.com/embed/'+data.youtube;
     video.title = 'Uncharted Chronicle 항해 영상';
     video.loading = 'lazy';
     video.allowFullscreen = true;
-    el('voyage').append(video);
+    const link = node('a','한양 출항 · YouTube에서 보기 ↗');
+    link.href = 'https://youtu.be/'+data.youtube;
+    const caption = node('figcaption');
+    caption.append(link);
+    el('voyage').append(video,caption);
   } else {
     const library = await readJson('/api/game/uncharted-chronicle',60000);
     const ship = library.fleet.items.find(item=>item.name==='로열 소버린');
