@@ -592,4 +592,4 @@ async function refreshLibrary(){
 }
 $('refresh-library').onclick=()=>gameRoute(location.hash).game!=='arcturus'?gameLibrary.refresh():refreshLibrary();$('logout').hidden=localFilesOnly||location.hostname!=='remake.genesisframeworks.com';
 readRoute();
-if(gameRoute(location.hash).game!=='uncharted-chronicle')await refreshLibrary();
+if(gameRoute(location.hash).game==='arcturus')await refreshLibrary();
