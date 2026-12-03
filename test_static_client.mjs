@@ -548,3 +548,25 @@ test('new countries and reference documents have independent pages through the e
   const missing = chroniclePage(data,gameRoute(chronicleHref('characters','','','unregistered')));
   assert.equal(missing.title,'편을 찾을 수 없습니다');assert.doesNotMatch(missing.content,/data-character-part/);
 });
+
+test('factions open an independent roster and keep source busts distinct from dialogue art',()=>{
+  const cast=[
+    {id:'hero',nameKo:'주인공',chapter:'율도국 편',roleKo:'선장',backgroundKo:'항해'},
+    {id:'naval-officer',nameKo:'함대 장교',chapter:'해군',roleKo:'지중해',backgroundKo:'',images:[
+      {file:{id:'d'.repeat(24)},status:'delivered',usage:'portrait',width:1122,height:1402},
+    ]},
+  ];
+  const data={characterLore:{state:'ready',cast,chapterStories:{navy:{nameKo:'해군',kind:'faction'}}}};
+  const href=chronicleHref('characters','','','navy');
+  const index=chroniclePage(data,gameRoute(chronicleHref('characters')));
+  assert.match(index.content,/aria-labelledby="chronicle-factions-heading">\s*<h2[^>]*>세력<\/h2>[\s\S]*part=navy"/);
+  assert.doesNotMatch(index.content,/data-character-id=/);
+  const faction=chroniclePage(data,gameRoute(href));
+  assert.equal(faction.title,'해군');
+  assert.match(faction.content,/part=navy" aria-current="page"/);
+  assert.match(faction.content,/chronicle-faction-roster/);
+  assert.match(faction.content,/함대 장교 · 흉상 원화/);
+  assert.deepEqual([...faction.content.matchAll(/data-character-id="([^"]+)"/g)].map(match=>match[1]),['naval-officer']);
+  const country=chroniclePage(data,gameRoute(chronicleHref('characters','','','joseon')));
+  assert.doesNotMatch(country.content,/data-character-id="naval-officer"/);
+});
