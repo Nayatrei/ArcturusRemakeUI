@@ -334,6 +334,10 @@ function urlState(replace=false){
 }
 function readRoute(){
   const game=gameRoute(location.hash),dk4=game.game==='dk4',chronicle=game.game==='uncharted-chronicle',library=dk4||chronicle,returning=!library&&activeGame!=='arcturus';
+  if (chronicle && game.section === 'overview' && !new URLSearchParams(location.search).has('library')) {
+    location.replace('./uncharted.html');
+    return;
+  }
   if(library&&activeGame==='arcturus'){
     clearTimeout(filterTimer);
     arcturusScroll=window.scrollY;requestToken++;observer?.disconnect();resetThumbnails();clearPreview();

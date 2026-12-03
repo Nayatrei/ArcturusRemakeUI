@@ -1,0 +1,61 @@
+* { box-sizing:border-box }
+body { margin:auto; max-width:1920px; color:#f9e5ba; background:#08151c; font-family:Georgia,"Nanum Myeongjo",Batang,serif; word-break:keep-all }
+nav { display:flex; justify-content:space-evenly; align-items:center; min-height:48px; font:600 clamp(13px,1.2vw,18px) system-ui; border-bottom:1px solid #a27b41 }
+a,button { color:inherit; text-decoration:none; cursor:pointer }
+a:hover,button:hover { filter:brightness(1.25) }
+:focus-visible { outline:3px solid white; outline-offset:3px }
+button { border:0; padding:0; background-color:transparent }
+main { container-type:inline-size }
+header { text-align:center; position:relative; background:#112438 }
+h1,h2,h3,h4,p,figure { margin:0 }
+#title { width:100%; height:41cqi; display:block; object-fit:cover; object-position:top }
+.start { display:grid; place-items:center; background:var(--Start) center/100% 100%; width:24cqi; aspect-ratio:3.5; font-size:2cqi; font-weight:bold }
+header .start { position:absolute; bottom:2%; left:38% }
+#systems { text-align:center; padding:5cqi 3cqi; background:#302b24 }
+#systems p,#systems span { font:500 1rem system-ui }
+#systems h2,#sea h2 { font-size:clamp(1.7rem,4cqi,4rem); margin:.35em 0 }
+#collection { display:block; width:min(100%,1020px); aspect-ratio:1020/298; margin:1rem auto; mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent) }
+.mobile-start { display:none }
+#captains { position:relative; isolation:isolate; min-height:56.25cqi; display:flex; flex-direction:column; justify-content:space-between }
+#cover { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:65% top; z-index:-2 }
+#captains::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#07161ff5,#07161fdc 29%,transparent 52%) }
+#profile { width:38%; padding:1.2cqi 3cqi; text-align:center; font-size:clamp(14px,1.28cqi,25px); line-height:1.4; text-shadow:0 2px 4px #07161f }
+#profile h2 { padding-top:2.5cqi; background:var(--Compass) center top/auto 2.4cqi no-repeat; font-size:1.15em }
+#profile h3 { font-size:2.4em; color:#edbd67 }
+#profile i { display:block; font-size:1.4em; margin-bottom:.2em }
+#profile h4 { color:#edbd67; padding:.3em 0; background:var(--Divider) center bottom/95% auto no-repeat }
+.traits p { padding:.2em 0 .2em 12%; background:var(--Scales) left 6% center/auto 90% no-repeat }
+.traits p+p { background-image:var(--Ship) }
+.crew,#faces,#rail { display:flex; align-items:center; justify-content:center; gap:1cqi }
+.crew { margin:.4em 0; align-items:start }
+.crew > div { flex:1; font-size:.88em }
+.crew small { display:block }
+.portrait { position:relative; display:block; width:7.4cqi; aspect-ratio:1; margin:auto }
+.portrait img { width:94%; height:94%; margin:3%; object-fit:cover }
+.portrait::after { position:absolute; inset:0; content:""; background:var(--Frame) center/100% 100% }
+.portrait[aria-pressed=true]::after { inset:-12%; background-image:var(--Selected) }
+#rail { background:var(--Rail) center/100% 100%; min-height:10cqi; padding:0 4%; margin:1cqi }
+#rail .start { margin-left:auto }
+#prev,#next { min-width:44px; height:max(44px,4cqi); background:var(--Previous) center/contain no-repeat }
+#next { background-image:var(--Next) }
+#sea { display:grid; grid-template-columns:2fr 3fr; padding:7cqi 5cqi; align-items:center; gap:4cqi }
+#sea p { font:1.12rem/1.8 system-ui; margin:1em 0 }
+#voyage :is(img,iframe) { width:100%; border:0 }
+#voyage iframe { aspect-ratio:16/9 }
+@media(max-width:900px){
+  header .start { position:relative; left:auto; margin:auto }
+  .start { width:min(58vw,300px); font-size:1.2rem }
+  #systems { padding:2.5rem .75rem }
+  #cover { height:64vw }
+  #captains::before { background:linear-gradient(transparent 40vw,#08151c 64vw) }
+  #profile { width:100%; padding:48vw 5vw 1rem; font-size:1rem }
+  #profile h2 { padding-top:2rem; background-size:auto 1.8rem }
+  #profile h3 { font-size:1.85em }
+  .portrait { width:min(16vw,90px) }
+  #rail { order:-1; position:sticky; top:0; z-index:1; padding:1.5vw 0; margin:0; background-color:#08151c }
+  #faces .portrait { width:min(14vw,76px) }
+  #cover { top:min(17vw,100px) }
+  #rail .start { display:none }
+  .mobile-start { display:grid; margin:auto }
+  #sea { grid-template-columns:1fr }
+}

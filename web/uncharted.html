@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uncharted Chronicle · 언차티드 크로니클</title>
+<link rel="stylesheet" href="voyagers.css">
+<script type="module" src="voyagers.js"></script>
+</head>
+<body>
+<nav><a href="./?library#game=uncharted-chronicle&section=overview">← Remake</a><a href="#systems">Celestial Cycle</a><a href="#captains">항해자</a><a href="#sea">항해</a></nav>
+<p id="status" role="status">항해자와 해도를 불러옵니다.</p>
+<main hidden>
+  <header><h1><img id="title" fetchpriority="high" alt="언차티드 크로니클"></h1>
+    <a class="start" href="#captains">새 항해</a>
+  </header>
+  <section id="systems">
+    <p>PC 해양 전략 RPG · 개발 중</p>
+    <h2 lang="en">Presenting: Celestial Cycle</h2>
+    <p>항해의 하늘과 바다를 만드는 Unity 도구</p>
+    <a href="https://cc.genesisframeworks.com/"><img id="collection" loading="lazy" alt="Celestial Cycle 제품 컬렉션"><span>세계 제작 도구 살펴보기 ↗</span></a>
+  </section>
+  <section id="captains" aria-label="항해자 선택">
+    <img id="cover" alt="">
+    <div id="profile" aria-live="polite"></div>
+    <a class="start mobile-start" href="#sea">항해 시작</a>
+    <div id="rail"><button id="prev" aria-label="이전 항해자"></button><div id="faces"></div><button id="next" aria-label="다음 항해자"></button><a class="start" href="#sea">항해 시작</a></div>
+  </section>
+  <section id="sea">
+    <div><h2>다음 항해는<br>항구에서 시작된다</h2>
+    <p>교역으로 얻은 부를 어디에 투자할까? 항구에 새 건물을 세우고, 함장을 배치해 다음 원정을 준비하라.</p>
+    <a href="./#game=uncharted-chronicle&section=ships">함선과 해양괴수 보기 ↗</a></div>
+    <figure id="voyage"></figure>
+  </section>
+</main>
+</body>
+</html>
