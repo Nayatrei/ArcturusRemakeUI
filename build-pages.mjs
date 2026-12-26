@@ -7,6 +7,9 @@ const files=['index.html','style.css','icon.svg','app.js','viewer.js','data-sour
 files.push('uncharted.html','voyagers.js','voyagers.css','apple-touch-icon.png','favicon-16x16.png','favicon-32x32.png','favicon-48x48.png','favicon.ico','icon-1024.png','icon-192.png','icon-512.png','maskable-icon-192.png','maskable-icon-512.png','manifest.webmanifest');
 await mkdir(out,{recursive:true});
 for(const name of files){
+  if(/\.(png|ico)$/.test(name)){
+    await cp(resolve(root,'web',name),resolve(out,name));continue;
+  }
   let content=await readFile(resolve(root,'web',name),'utf8');
   if(name.endsWith('.html'))content=content.replace('<head>','<head><meta name="arcturus-local-files" content="true">');
   await writeFile(resolve(out,name),content);
