@@ -7,6 +7,15 @@ globalThis.location=new URL('https://nayatrei.github.io/ArcturusRemakeUI/');
 globalThis.document={querySelector:()=>element(),createElement:element,querySelectorAll:()=>[],getElementById:()=>null};
 const client=await import('./web/data-source.js');
 const {gameRoute}=await import('./web/game-library.js');
+test('glass app icons cover browser, Apple and maskable surfaces with stable relative identity',async()=>{
+  const manifest=JSON.parse(await readFile('web/manifest.webmanifest','utf8'));
+  assert.equal(manifest.id,'./');assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');
+  assert.deepEqual(manifest.icons.map(x=>[x.sizes,x.purpose]),[['192x192','any'],['512x512','any'],['1024x1024','any'],['192x192','maskable'],['512x512','maskable']]);
+  const files=['favicon.ico','favicon-16x16.png','favicon-32x32.png','favicon-48x48.png','apple-touch-icon.png',...manifest.icons.map(x=>x.src.slice(2).split('?')[0])];
+  const build=await readFile('build-pages.mjs','utf8');
+  for(const file of files){assert.ok(build.includes("'"+file+"'"));const bytes=await readFile('web/'+file);assert.ok(bytes.length>100);if(file.endsWith('.png')){const n=file==='apple-touch-icon.png'?180:Number(file.match(/(\d+)(?:x\d+)?\.png$/)[1]);assert.equal(bytes.readUInt32BE(16),n);assert.equal(bytes.readUInt32BE(20),n);}}
+  for(const name of ['index.html','target-comparison.html','town-assets.html','uncharted.html']){const html=await readFile('web/'+name,'utf8');assert.match(html,/rel="apple-touch-icon"/);assert.match(html,/rel="manifest" href="\.\/manifest.webmanifest"/);assert.doesNotMatch(html,/rel="icon"[^>]+icon\.svg/);}
+});
 const {chronicleCard,chronicleHref,chronicleCategories,chronicleNavigation,chronicleCategoryAssets,characterRosterSummary,protagonistArtwork,chronicleDevelopmentLog,chroniclePage}=await import('./web/uncharted-chronicle.js');
 test('the independent game has its own top-level routes and safe defaults',async()=>{
   assert.deepEqual(gameRoute(chronicleHref()),{game:'uncharted-chronicle',section:'overview'});
